@@ -5,8 +5,9 @@
 （輸出至訊息視窗、重複當／直到、中斷循環、下拉式的比較和四則運算等）在 `js/blocks.js` 自己定義。
 本站不是 Scratch 官方網站，也沒有得到 Scratch 基金會背書。
 
-給學生練習程式與演算法的網站：拼積木、試跑、自動評分。純靜態網頁，不需要登入，也不連資料庫，
-和借用平台各自獨立。網址是借用平台網址後面加 `scratch/`。
+給學生練習程式與演算法的網站：拼積木、試跑、自動評分。純靜態網頁，不需要登入，也不連資料庫。
+
+用 GitHub Pages 發布：Settings → Pages → Source 選「Deploy from a branch」，分支選 `main`、資料夾選 `/ (root)`。
 
 - 60 題內建題目，分成 6 個單元，每單元 10 題，由淺到深分成基礎、進階、挑戰；前 5 個單元有附逐步指引的示範題
 - 試跑：輸入紙帶、慢動作、變數和清單即時顯示
@@ -40,5 +41,11 @@ vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目�
 改完題庫或引擎後執行測試（需要 Node 22 以上和 Python 3）：
 
 ```bash
-node --test scratch/tests/*.test.mjs
+node --test tests/*.test.mjs
+```
+
+修改 js 或 css 後，commit 前更新版本號，避免瀏覽器用到舊檔：
+
+```bash
+python3 scripts/bump-version.py
 ```

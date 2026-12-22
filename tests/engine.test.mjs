@@ -1,4 +1,4 @@
-// 執行：node --test scratch/tests/*.test.mjs
+// 執行：node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
