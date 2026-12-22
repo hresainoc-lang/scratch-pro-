@@ -1,10 +1,11 @@
-"""題庫文字檔產生器：python3 question-bank/build.py
+"""題庫文字檔產生器：python3 _teacher/build.py
 題目寫在 bank_s1.py～bank_s4.py。範例輸出由每題的參考解答算出，不是手填。
 S0_平台基礎.txt 是老師提供的原稿，只會讀取，不會改寫。"""
 import re
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent          # 解答與測資：不發布到網站
+BANK = HERE.parent / 'question-bank'            # 只有題目，會發布
 GROUPS = []
 
 def G(code, name, demos, practice):
@@ -40,7 +41,7 @@ def render(code, demos, practice):
 
 def main():
     import bank_s1, bank_s2, bank_s3, bank_s4  # noqa: F401  載入時會登記題組
-    s0 = (HERE / 'S0_平台基礎.txt').read_text('utf-8-sig').replace('\r\n', '\n').strip() + '\n'
+    s0 = (BANK / 'S0_平台基礎.txt').read_text('utf-8-sig').replace('\r\n', '\n').strip() + '\n'
     every = [('S0', '平台基礎', s0)]
     for code, name, demos, practice in GROUPS:
         assert len(demos) == len(practice) == 5, code
@@ -48,9 +49,9 @@ def main():
         assert len(set(titles)) == 10, code
         text = render(code, demos, practice)
         assert not re.search(r'[ \t]+$', text, re.M), code
-        (HERE / f'{code}_{name}.txt').write_text(text, 'utf-8', newline='\r\n')
+        (BANK / f'{code}_{name}.txt').write_text(text, 'utf-8', newline='\r\n')
         every.append((code, name, text))
-    (HERE / '全部題庫_S0到S4-4.txt').write_text('\n\n'.join(f'【{c} {n}】\n\n{t}' for c, n, t in every), 'utf-8', newline='\r\n')
+    (BANK / '全部題庫_S0到S4-4.txt').write_text('\n\n'.join(f'【{c} {n}】\n\n{t}' for c, n, t in every), 'utf-8', newline='\r\n')
     print(len(every), '組')
 
 if __name__ == '__main__':

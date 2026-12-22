@@ -1,4 +1,4 @@
-"""測資產生器：python3 question-bank/build_cases.py
+"""測資產生器：python3 _teacher/build_cases.py
 每題先放兩組題目範例，再放手選的邊界測資，不足 10 筆用隨機測資補滿。固定亂數種子，重跑結果相同。"""
 import random
 from collections import Counter
