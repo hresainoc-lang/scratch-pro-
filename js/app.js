@@ -1,6 +1,7 @@
 import { h, $, dialog, toast, download, pickFile } from './dom.js';
 import { store, cleanSet, encodeSet, decodeSet, newId } from './store.js';
 import { UNITS, LEVELS, BUILTIN } from './problems.js';
+import { COURSE, COURSE_PROBLEMS, STAGES } from './course.js';
 import { openWorkbench } from './workbench.js';
 
 const root = $('#app');
@@ -16,27 +17,42 @@ function link(down) {
 }
 function path(problems, next) {
   return h('ol', { class: 'path' }, problems.map((p, i) => {
-    const d = store.done(p.id), ok = passed(p), level = p.level ? LEVELS[p.level - 1] : '';
+    const d = store.done(p.id), ok = passed(p), level = p.kind ?? (p.level ? LEVELS[p.level - 1] : '');
     const state = ok ? '完成' : d ? `${d.passed} / ${d.total}` : p === next ? '下一題' : p.demo ? '示範題' : '';
-    return h('li', { class: `lv${p.level ?? 0}${ok ? ' ok' : ''}${p === next ? ' now' : ''}` }, link(i % 2 === 0),
+    return h('li', { class: `lv${p.tone ?? p.level ?? 0}${ok ? ' ok' : ''}${p === next ? ' now' : ''}` }, link(i % 2 === 0),
       h('a', { href: `#/p/${p.id}`, 'aria-label': [`第 ${i + 1} 題 ${p.title}`, level, state].filter(Boolean).join('，') },
         h('i', {}, ok ? '✓' : String(i + 1)), h('span', {}, p.title), h('small', {}, ok ? '' : state)));
   }));
 }
-function home() {
+// 首頁分頁：S0～S4 題庫、闖關 60 題、老師的題組
+const QUEST = 'quest', MINE = 'mine';
+const viewOf = (id) => COURSE_PROBLEMS.find((p) => p.id === id)?.id.slice(0, 2) ?? (BUILTIN.some((p) => p.id === id) ? QUEST : MINE);
+function home(target) {
   document.title = '積木程式練習';
-  const next = BUILTIN.find((p) => !passed(p)), count = BUILTIN.filter(passed).length;
+  const views = [...STAGES.map((s) => [s, s]), [QUEST, '闖關 60 題'], ...(store.sets.length ? [[MINE, '老師的題組']] : [])];
+  const view = views.some(([k]) => k === store.view) ? store.view : 'S0';
+  const groups = COURSE.filter((g) => g.stage === view);
+  const here = groups.length ? groups.flatMap((g) => g.problems) : view === QUEST ? BUILTIN : store.sets.flatMap((s) => s.problems);
+  const next = here.find((p) => !passed(p)), count = here.filter(passed).length;
+  const label = views.find(([k]) => k === view)[1];
+  const jump = h('select', { id: 'jump', onchange: () => { if (jump.value) location.hash = `#/g/${jump.value}`; } }, h('option', { value: '' }, '— 請選擇題組 —'),
+    COURSE.map((g) => h('option', { value: g.code }, `[${g.stage}] ${g.code} ${g.name}`)));
+  jump.value = target && COURSE.some((g) => g.code === target) ? target : '';
   const total = (l) => `${l.filter(passed).length} / ${l.length} 完成`;
   root.replaceChildren(h('main', { class: 'home' },
-    h('header', { class: 'lead' }, h('div', {}, h('h1', {}, '積木程式練習'), h('p', {}, `${store.who ? store.who + '，' : ''}已完成 ${count} / ${BUILTIN.length} 題。想從哪一題開始都可以。`)),
-      next ? h('a', { class: 'button primary big', href: `#/p/${next.id}` }, `${count ? '繼續' : '開始'}：${next.title}`) : h('strong', {}, '全部完成了！')),
-    h('p', { class: 'legend' }, LEVELS.map((l, i) => h('span', { class: `lv${i + 1}` }, h('i', {}), l))),
-    ...UNITS.map((u, i) => h('section', { class: 'stage' + (u.problems.includes(next) ? ' here' : '') }, h('div', {}, h('h2', {}, `第 ${i + 1} 關　${u.name}`), h('p', {}, u.about), h('p', {}, total(u.problems))), path(u.problems, next))),
-    ...store.sets.map((s) => h('section', { class: 'stage' }, h('div', {}, h('h2', {}, s.name), h('p', {}, '老師的題組'), h('p', {}, total(s.problems)), h('a', { href: `#/edit/${s.id}` }, '編輯與分享')), path(s.problems))),
+    h('header', { class: 'lead' }, h('div', {}, h('h1', {}, '積木程式練習'), h('p', {}, `${store.who ? store.who + '，' : ''}${label} 已完成 ${count} / ${here.length} 題。想從哪一題開始都可以。`)),
+      next ? h('a', { class: 'button primary big', href: `#/p/${next.id}` }, `${count ? '繼續' : '開始'}：${next.title}`) : h('strong', {}, `${label} 全部完成了！`)),
+    h('div', { class: 'views' }, h('div', { class: 'viewtabs' }, views.map(([k, t]) => h('a', { class: 'button' + (k === view ? ' primary' : ''), href: `#/g/${k}`, 'aria-current': k === view && 'page' }, t))),
+      h('label', { for: 'jump' }, '題組', jump)),
+    view !== MINE && h('p', { class: 'legend' }, groups.length ? ['示範題', '練習題'].map((l, i) => h('span', { class: `lv${i}` }, h('i', {}), l)) : LEVELS.map((l, i) => h('span', { class: `lv${i + 1}` }, h('i', {}), l))),
+    ...groups.map((g) => h('section', { class: 'stage' + (g.problems.includes(next) ? ' here' : ''), id: g.code }, h('div', {}, h('h2', {}, `${g.code}　${g.name}`), h('p', {}, total(g.problems))), path(g.problems, next))),
+    ...(view === QUEST ? UNITS : []).map((u, i) => h('section', { class: 'stage' + (u.problems.includes(next) ? ' here' : '') }, h('div', {}, h('h2', {}, `第 ${i + 1} 關　${u.name}`), h('p', {}, u.about), h('p', {}, total(u.problems))), path(u.problems, next))),
+    ...(view === MINE ? store.sets : []).map((s) => h('section', { class: 'stage' }, h('div', {}, h('h2', {}, s.name), h('p', {}, '老師的題組'), h('p', {}, total(s.problems)), h('a', { href: `#/edit/${s.id}` }, '編輯與分享')), path(s.problems))),
     h('footer', { class: 'foot' },
       h('div', { class: 'row' }, h('button', { onclick: rename }, store.who ? `${store.who}（改名字）` : '填寫班級座號姓名'), h('button', { onclick: report }, '下載成績'), h('button', { onclick: reset }, '換人使用')),
       h('div', { class: 'row' }, h('a', { class: 'button', href: '#/edit/new' }, '老師出題'), h('button', { onclick: importSet }, '匯入題組檔')),
       h('p', { class: 'note' }, '進度只存在這台電腦的這個瀏覽器，不會上傳。共用電腦下課前請先下載成績，再按「換人使用」。'))));
+  if (jump.value) $(`#${target}`)?.scrollIntoView();
 }
 async function rename() { const v = await dialog({ title: '班級座號姓名', input: true, value: store.who, ok: '儲存' }); if (v) { store.who = v; home(); } }
 async function reset() {
@@ -47,7 +63,7 @@ async function report() {
   if (!store.who) { const v = await dialog({ title: '先填班級座號姓名', input: true, ok: '儲存' }); if (!v) return; store.who = v; home(); }
   const cell = (v) => { let s = String(v); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   const rows = [['姓名', '單元', '題目', '通過測資', '全部測資', '評分次數', '最佳成績時間']];
-  const all = [...BUILTIN, ...store.sets.flatMap((s) => s.problems.map((p) => ({ ...p, unit: s.name })))];
+  const all = [...COURSE_PROBLEMS, ...BUILTIN, ...store.sets.flatMap((s) => s.problems.map((p) => ({ ...p, unit: s.name })))];
   for (const p of all) { const d = store.done(p.id); if (d) rows.push([store.who, p.unit, p.title, d.passed, d.total, store.tries(p.id), new Date(d.at).toLocaleString('zh-TW')]); }
   if (rows.length === 1) return toast('還沒有評分紀錄，先去做一題吧');
   download(`${store.who}-積木練習成績.csv`, '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
@@ -57,7 +73,7 @@ async function importSet() {
 }
 async function accept(set) {
   const old = store.sets.some((s) => s.id === set.id);
-  if (await dialog({ title: `加入題組「${set.name}」？`, text: `共 ${set.problems.length} 題。${old ? '會取代這個瀏覽器裡同一份舊題組。' : ''}`, ok: '加入' })) { store.saveSet(set); toast('已加入'); }
+  if (await dialog({ title: `加入題組「${set.name}」？`, text: `共 ${set.problems.length} 題。${old ? '會取代這個瀏覽器裡同一份舊題組。' : ''}`, ok: '加入' })) { store.saveSet(set); store.view = MINE; toast('已加入'); }
   if (location.hash === '' || location.hash === '#/') home(); else location.hash = '#/';
 }
 
@@ -87,7 +103,7 @@ function editor(id) {
   draw();
   root.replaceChildren(h('main', { class: 'editor' }, h('h1', {}, '老師出題'), field('題組名稱', bind(set, 'name', 'input', { type: 'text', maxlength: 60 })), list,
     h('div', { class: 'row' }, h('button', { onclick: () => { set.problems.push(blank()); draw(); } }, '增加一題')),
-    h('div', { class: 'row bar' }, h('button', { class: 'primary', onclick: () => { if (check()) { toast('已儲存'); location.hash = '#/'; } } }, '儲存'),
+    h('div', { class: 'row bar' }, h('button', { class: 'primary', onclick: () => { if (check()) { store.view = MINE; toast('已儲存'); location.hash = '#/'; } } }, '儲存'),
       h('button', { onclick: share }, '產生分享連結'), h('button', { onclick: () => { const c = check(); if (c) download(`${c.name}.json`, JSON.stringify(c, null, 1), 'application/json'); } }, '下載題組檔'),
       src && h('button', { onclick: async () => { if (await dialog({ title: `刪除題組「${src.name}」？`, text: '只會從這個瀏覽器刪除。', ok: '刪除' })) { store.removeSet(src.id); location.hash = '#/'; } } }, '刪除題組'), h('a', { href: '#/' }, '不儲存，回首頁')), link));
   async function share() {
@@ -102,15 +118,16 @@ async function route() {
   leave?.(); leave = null;
   $('#toast').classList.remove('on');
   const [, page, arg] = location.hash.match(/^#\/(\w+)\/(.+)$/) ?? [];
-  $('#top').hidden = !page;
+  $('#top').hidden = !page || page === 'g';
   window.scrollTo(0, 0);
   if (page === 'p') {
-    const group = [BUILTIN, ...store.sets.map((s) => s.problems)].find((l) => l.some((p) => p.id === arg));
-    if (group) { const i = group.findIndex((p) => p.id === arg), p = group[i]; document.title = `${p.title} - 積木程式練習`; $('#where').textContent = p.title; leave = openWorkbench(root, p, group[i + 1]); return; }
+    const group = [COURSE_PROBLEMS, BUILTIN, ...store.sets.map((s) => s.problems)].find((l) => l.some((p) => p.id === arg));
+    if (group) { const i = group.findIndex((p) => p.id === arg), p = group[i]; store.view = viewOf(p.id); document.title = `${p.title} - 積木程式練習`; $('#where').textContent = p.title; leave = openWorkbench(root, p, group[i + 1]); return; }
     toast('找不到這一題，可能要先加入老師的題組'); return home();
   }
   $('#where').textContent = '';
   if (page === 'edit') return editor(arg);
+  if (page === 'g') { store.view = COURSE.find((g) => g.code === arg)?.stage ?? arg; return home(arg); }
   home();
   if (page === 'share') { $('#top').hidden = true; try { await accept(await decodeSet(arg)); } catch { toast('分享連結不完整，請老師再傳一次'); } }
 }

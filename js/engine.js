@@ -1,5 +1,5 @@
 // 執行引擎：直接走訪積木語法樹，不使用 eval。值的規則比照 Scratch（文字與數字自動轉換）。
-export const LIMITS = { steps: 400000, ms: 3000, text: 100000, list: 20000, lines: 2000, depth: 400 };
+export const LIMITS = { steps: 2000000, ms: 3000, text: 100000, list: 20000, lines: 2000, depth: 400 };
 export class RunError extends Error {}
 class Jump { constructor(next) { this.next = next; } } // 中斷循環、繼續下一個循環
 class Stop { constructor(all) { this.all = all; } }

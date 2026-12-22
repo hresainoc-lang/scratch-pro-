@@ -3,6 +3,7 @@ import { h, $, dialog, toast, download, pickFile } from './dom.js';
 import { store } from './store.js';
 import { Machine, RunError, tokens, grade } from './engine.js';
 import { toPython } from './python.js';
+import { OPEN } from './course.js';
 import * as BK from './blocks.js';
 import { fromOldState } from './migrate.js';
 const { B } = BK;
@@ -78,6 +79,7 @@ export function openWorkbench(root, p, next) {
 
   // ---- 分頁 ----
   const TABS = { task: ['題目', showTask], run: ['試跑', showRun], grade: ['評分', showGrade], answer: ['解答', showAnswer], python: ['Python', showPython] };
+  if (p.course) delete TABS.answer; // S0～S4 題庫不提供解答
   let tab = 'task', answerWs = null;
   function open(name) {
     stopRun(); answerWs?.dispose(); answerWs = null;
@@ -87,6 +89,13 @@ export function openWorkbench(root, p, next) {
   }
   const io = (c) => h('div', { class: 'io' }, h('div', {}, h('b', {}, '輸入'), h('pre', {}, c.in || '（沒有輸入）')), h('div', {}, h('b', {}, '輸出'), h('pre', {}, c.out)));
   function showTask() {
+    if (p.course) return panel.replaceChildren(...[h('h1', {}, p.title), h('p', { class: 'note' }, `${p.unit}・${p.kind}題・${p.tags.join('・')}`), h('p', { class: 'desc' }, p.desc),
+      p.inp && [h('h2', {}, '輸入說明'), h('p', {}, p.inp)], p.out && [h('h2', {}, '輸出說明'), h('p', {}, p.out)],
+      h('h2', {}, '範例'), p.cases.slice(0, OPEN).map(io),
+      h('p', { class: 'note' }, '每一次「詢問並等待」會讀走一行輸入，每一次「說出」會輸出一行。'),
+      p.tip && h('details', { open: true }, h('summary', {}, '自學技巧'), h('p', {}, p.tip)),
+      p.related.length && [h('h2', {}, p.tip ? '學會了就挑戰這些練習題' : '先複習這些示範題的自學技巧'), h('ul', { class: 'related' }, p.related.map((r) => h('li', {}, h('a', { href: `#/p/${r.id}` }, r.title))))],
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => open('run') }, '試跑我的積木'))].flat(9).filter(Boolean));
     panel.replaceChildren(h('h1', {}, p.title), h('p', { class: 'desc' }, p.desc),
       h('h2', {}, '範例'), io(p.cases[0]), p.cases[1] && io(p.cases[1]),
       h('p', { class: 'note' }, '輸入用空白或換行隔開。每一次「詢問並等待」會讀走一個。'),
@@ -167,10 +176,10 @@ export function openWorkbench(root, p, next) {
       const rs = grade(prog, p.cases), ok = rs.filter((r) => r.ok).length, all = ok === rs.length;
       store.record(p.id, ok, rs.length); keep();
       const why = (r) => r.error || (r.missing ? '詢問的次數比輸入多，後面讀到的是空白。' : r.unread ? `還有 ${r.unread} 個輸入沒有讀。` : r.output ? '' : '沒有說出任何東西。');
-      box.replaceChildren(h('div', { class: 'score ' + (all ? 'pass' : '') }, h('strong', {}, `${ok} / ${rs.length}`), h('span', {}, all ? '全部答對！' : '還差一點，打開沒過的測資看看哪裡不同。')),
+      box.replaceChildren(h('div', { class: 'score ' + (all ? 'pass' : '') }, h('strong', {}, `${ok} / ${rs.length}`), h('span', {}, all ? '全部答對！' : p.course ? '還差一點。先對照範例，再想想特別的輸入，例如 0、負數、只有一個數。' : '還差一點，打開沒過的測資看看哪裡不同。')),
         h('div', { class: 'punch' }, rs.map((r, i) => h('span', { class: r.ok ? 'ok' : 'no', title: `第 ${i + 1} 組` }, r.ok ? '✓' : '✗'))),
-        ...rs.map((r, i) => !r.ok && h('details', { open: i === rs.findIndex((x) => !x.ok) }, h('summary', {}, `第 ${i + 1} 組沒過`), why(r) && h('p', { class: 'bad' }, why(r)),
-          h('div', { class: 'io three' }, h('div', {}, h('b', {}, '輸入'), h('pre', {}, r.in || '（沒有輸入）')), h('div', {}, h('b', {}, '正確輸出'), h('pre', {}, r.out)), h('div', {}, h('b', {}, '你的輸出'), h('pre', {}, r.output.slice(0, 2000) || '（空白）'))))).filter(Boolean),
+        ...rs.map((r, i) => !r.ok && (p.course && i >= OPEN ? why(r) && h('p', { class: 'bad' }, `第 ${i + 1} 組：${why(r)}`) : h('details', { open: i === rs.findIndex((x) => !x.ok) }, h('summary', {}, `第 ${i + 1} 組沒過`), why(r) && h('p', { class: 'bad' }, why(r)),
+          h('div', { class: 'io three' }, h('div', {}, h('b', {}, '輸入'), h('pre', {}, r.in || '（沒有輸入）')), h('div', {}, h('b', {}, '正確輸出'), h('pre', {}, r.out)), h('div', {}, h('b', {}, '你的輸出'), h('pre', {}, r.output.slice(0, 2000) || '（空白）')))))).filter(Boolean),
         all && next ? h('div', { class: 'row' }, h('a', { class: 'button primary', href: `#/p/${next.id}` }, `下一題：${next.title}`)) : '');
     }
   }

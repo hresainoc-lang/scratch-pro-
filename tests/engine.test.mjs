@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { BUILTIN, UNITS } from '../js/problems.js';
 import { Machine, runAll, grade, compare, normalize } from '../js/engine.js';
+import { COURSE, COURSE_PROBLEMS } from '../js/course.js';
 import { toPython } from '../js/python.js';
 
 const L = (v) => ({ op: 'lit', v: String(v) });
@@ -95,4 +96,35 @@ test('中斷循環、繼續下一個循環、重複當、比較與次方', () =>
   assert.deepEqual([m.messages, m.output], [['嗨'], ['0']]);
   const b = (op) => val({ op: 'join', A: { op, A: L(2), B: L(2) }, B: L('') });
   assert.deepEqual([b('ne'), b('le'), b('ge'), b('pow'), val({ op: 'join', A: { op: 'bool', M: 'true' }, B: L('') })], ['false', 'true', 'true', '4', 'true']);
+});
+
+test('S0～S4 題庫：28 組、每組 10 題，題號不重複，內容完整', () => {
+  assert.equal(COURSE.length, 28);
+  assert.equal(new Set([...COURSE_PROBLEMS, ...BUILTIN].map((p) => p.id)).size, 340);
+  for (const g of COURSE) {
+    assert.equal(g.problems.length, 10, g.code);
+    g.problems.forEach((p, i) => {
+      assert.ok(p.title && p.desc && (i < 5 ? p.tip : p.inp && p.out && p.refs.length), p.id);
+      assert.ok(p.cases.length && p.cases.every((c) => c.out.trim()), p.id);
+      assert.equal(p.solution, undefined, '題庫不可附解答');
+      for (const c of p.cases) assert.equal(normalize(c.out), c.out, p.id);
+    });
+  }
+});
+test('S0～S4 題庫可以用積木解出並評分', () => {
+  const v = (V) => ({ op: 'var', V }), two = (op, A, B) => ({ op, A, B }), ask = { op: 'ask', A: L('') }, ans = { op: 'answer' };
+  const set = (V, A) => ({ op: 'set', V, A }), inc = (V, n = 1) => ({ op: 'change', V, A: L(n) }), rep = (N, ...DO) => ({ op: 'repeat', N, DO }), when = (C, ...DO) => ({ op: 'if', C, DO });
+  const item = (I) => ({ op: 'item', I, L: 'a' }), put = (I, A) => ({ op: 'lset', I, L: 'a', A }), say = (A) => ({ op: 'say', A }), call = (name, ...args) => ({ op: 'call', name, args }), arg = (N) => ({ op: 'arg', N });
+  const ok = (title, prog) => { const p = COURSE_PROBLEMS.find((x) => x.title === title); for (const r of grade(prog, p.cases)) assert.ok(r.ok, title + JSON.stringify(r).slice(0, 300)); };
+  const j1 = two('add', v('j'), L(1));
+  ok('輸出招呼語', main(say(L('Hello'))));
+  ok('打招呼', main(ask, say(two('join', L('Hello '), ans))));
+  ok('兩數相減', main(ask, set('a', ans), ask, say(two('sub', v('a'), ans))));
+  ok('由小到大排序', main(ask, set('n', ans), rep(v('n'), ask, { op: 'ladd', A: ans, L: 'a' }),
+    rep(v('n'), set('j', L(1)), rep(two('sub', v('n'), L(1)), when(two('gt', item(v('j')), item(j1)), set('t', item(v('j'))), put(v('j'), item(j1)), put(j1, v('t'))), inc('j'))),
+    set('s', item(L(1))), set('j', L(2)), rep(two('sub', v('n'), L(1)), set('s', two('join', v('s'), two('join', L(' '), item(v('j'))))), inc('j')), say(v('s'))));
+  // 刻意用最慢的寫法（每個數都從 1 試到自己），也要能在限制內跑完
+  ok('質數個數', main(ask, set('n', ans), set('i', L(1)), set('c', L(0)), rep(v('n'), set('j', L(1)), set('k', L(0)), rep(v('i'), when(two('eq', two('mod', v('i'), v('j')), L(0)), inc('k')), inc('j')), when(two('eq', v('k'), L(2)), inc('c')), inc('i')), say(v('c'))));
+  const f = '搬 %s %s %s %s', less = two('sub', arg('n'), L(1));
+  ok('河內塔', { main: [ask, call(f, ans, L('A'), L('B'), L('C'))], procs: [{ name: f, params: ['n', 'x', 'y', 'z'], body: [when(two('gt', arg('n'), L(0)), call(f, less, arg('x'), arg('z'), arg('y')), say(two('join', arg('x'), two('join', L('->'), arg('z')))), call(f, less, arg('y'), arg('x'), arg('z')))] }] });
 });

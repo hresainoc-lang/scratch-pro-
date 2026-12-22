@@ -6,6 +6,7 @@ export let saveFailed = false;
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); saveFailed = false; } catch { saveFailed = true; } };
 export const store = {
   get who() { return data.who; }, set who(v) { data.who = v.slice(0, 40); write(); },
+  get view() { return data.view; }, set view(v) { data.view = v; write(); }, // 首頁上次看的分頁
   get sets() { return data.sets; },
   saveSet(s) { const i = data.sets.findIndex((x) => x.id === s.id); if (i < 0) data.sets.push(s); else data.sets[i] = s; write(); },
   removeSet(id) { data.sets = data.sets.filter((s) => s.id !== id); write(); },
