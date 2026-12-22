@@ -11,7 +11,14 @@ class Bad(Exception): pass
 
 class Gen:
     checking = False
-    def __init__(self, rng, size): self.r, self.size, self.out, self.style = rng, size, [], rng.random()
+    # mode：極值模式，讓數值偏向下限、上限、負數、0、正數，或整份清單相同、遞增、遞減
+    def __init__(self, rng, size, mode=None): self.r, self.size, self.out, self.style, self.mode = rng, size, [], rng.random(), mode
+    def extreme(self, lo, hi, mode):
+        if mode == 'lo': return lo
+        if mode == 'hi': return hi
+        if mode == 'zero' and lo <= 0 <= hi: return 0
+        if mode == 'neg' and lo < 0: return self.r.randint(lo, min(hi, -1))
+        if mode == 'pos' and hi > 0: return self.r.randint(max(lo, 1), hi)
     def put(self, x): self.out.append(str(x)); return x
     def count(self, lo, hi, near=()):
         ok = [x for x in near if lo <= x <= hi]
@@ -21,9 +28,22 @@ class Gen:
         return self.r.randint(lo, min(hi, lo + 8) if self.size == 'small' else hi)
     def n(self, lo, hi, near=()): return self.put(self.count(lo, hi, near))
     def i(self, lo, hi, near=()):
+        if self.mode and self.r.random() < .75:  # 'mix' 每個數各自抽一種極值，組合出一正一負、一個是 0 等情況
+            x = self.extreme(lo, hi, self.r.choice(['lo', 'hi', 'zero', 'neg', 'pos']) if self.mode == 'mix' else self.mode)
+            if x is not None: return self.put(x)
         ok = [x for x in near if lo <= x <= hi]
         return self.put(self.r.choice(ok) if ok and self.r.random() < .65 else self.r.randint(lo, hi))
     def l(self, n, lo, hi, sort=False, uniq=False, tight=None):
+        if self.mode and not uniq:
+            m = self.mode
+            if m == 'same': a = [self.r.randint(lo, hi)] * n
+            elif m == 'mix': a = [self.extreme(lo, hi, self.r.choice(['lo', 'hi', 'zero', 'neg', 'pos'])) for _ in range(n)]; a = [self.r.randint(lo, hi) if x is None else x for x in a]
+            elif m in ('asc', 'desc', 'free'): a = sorted((self.r.randint(lo, hi) for _ in range(n)), reverse=m == 'desc'); m == 'free' and self.r.shuffle(a)
+            else: a = [self.extreme(lo, hi, m) for _ in range(n)]
+            if None not in a:
+                if sort: a.sort()
+                for x in a: self.put(x)
+                return a
         if tight and self.style < .75: lo, hi = tight
         elif not tight and not uniq and self.style < .4: lo = self.r.randint(lo, max(lo, hi - 4)); hi = min(hi, lo + 4)
         if uniq: hi = max(hi, lo + n - 1); a = self.r.sample(range(lo, hi + 1), n)
@@ -41,22 +61,45 @@ class Gen:
 
 class Check:
     checking = True
-    def __init__(self, tokens): self.d, self.p = tokens, 0
+    def __init__(self, tokens): self.d, self.p, self.f, self.nums, self.calls, self.scalars = tokens, 0, set(), [], 0, []
+    # f 記錄這筆輸入碰到哪些情況；nums 是「數值」的位置（不含個數），給動手腳檢查用
+    def note(self, *x): self.f.add((min(self.calls, 5), *x))
     def next(self):
         if self.p >= len(self.d): raise Bad('輸入太少')
         self.p += 1; return self.d[self.p - 1]
-    def i(self, lo, hi, near=()):
+    def i(self, lo, hi, near=(), count=False):
         t = self.next()
         if not re.fullmatch(r'0|-?[1-9]\d*', t) or not lo <= int(t) <= hi: raise Bad(f'{t} 不在 {lo}..{hi}')
-        return int(t)
-    n = i
+        x = int(t); self.calls += 1
+        if count: self.note('count', 'lo' if x == lo else 'hi' if x == hi else 'mid')
+        else:
+            self.nums.append(self.p - 1); self.scalars.append(x)
+            self.note('neg' if x < 0 else 'zero' if x == 0 else 'pos')
+            if x == lo: self.note('lo')
+            if x == hi: self.note('hi')
+        return x
+    def n(self, lo, hi, near=()): return self.i(lo, hi, count=True)
     def l(self, n, lo, hi, sort=False, uniq=False, tight=None):
-        a = [self.i(lo, hi) for _ in range(n)]
+        a = []
+        for _ in range(n):
+            t = self.next()
+            if not re.fullmatch(r'0|-?[1-9]\d*', t) or not lo <= int(t) <= hi: raise Bad(f'{t} 不在 {lo}..{hi}')
+            a.append(int(t)); self.nums.append(self.p - 1)
+        self.calls += 1; top, low = max(a), min(a)
+        for name, cond in dict(allneg=top < 0, allzero=top == low == 0, allpos=low > 0, mixed=low < 0 < top, haszero=0 in a, lo=low == lo, hi=top == hi, alllo=top == lo, allhi=low == hi).items():
+            if cond: self.note('list', name)
+        if n > 1:
+            for name, cond in dict(same=top == low, dup=len(set(a)) < n, asc=top > low and a == sorted(a), desc=top > low and a == sorted(a, reverse=True),
+                                   topfirst=a.count(top) == 1 and a[0] == top, toplast=a.count(top) == 1 and a[-1] == top, lowfirst=a.count(low) == 1 and a[0] == low, lowlast=a.count(low) == 1 and a[-1] == low).items():
+                if cond: self.note('list', name)
         if sort and a != sorted(a) or uniq and len(set(a)) != n: raise Bad('清單順序或重複不符')
         return a
     def s(self, lo, hi, chars=ABC, tight=True):
         t = self.next()
         if not lo <= len(t) <= hi or set(t) - set(chars): raise Bad(t)
+        self.calls += 1
+        if len(t) in (lo, hi): self.note('len', len(t))
+        if len(t) > 1 and len(set(t)) == 1: self.note('samechar')
         return t
     def c(self, *options):
         t = self.next()
@@ -73,6 +116,10 @@ class Check:
 def check(title, tokens):
     g = Check(tokens); T[title][0](g)
     if g.p != len(tokens): raise Bad('輸入太多')
+    s = g.scalars
+    if len(s) == 2: g.f |= {('sign', *[(x > 0) - (x < 0) for x in s]), ('cmp', (s[0] > s[1]) - (s[0] < s[1])), ('absequal', abs(s[0]) == abs(s[1]) and s[0] != s[1])}
+    if 3 <= len(s) <= 4: g.f |= {('top', s.index(max(s))), ('low', s.index(min(s))), ('kinds', len(set(s))), ('sign', all(x < 0 for x in s), all(x > 0 for x in s))}
+    return g
 
 T = {}
 def t(title, edges, spec): T[title] = (spec, [e.strip() for e in edges.split('|') if e.strip()])
@@ -140,7 +187,7 @@ t('取代字元', 'a a b|a b c|aaaa a z|abcabc c c|abab b a', repl)
 # ---- S1-6 ----
 t('頭尾相加', '1 0|1 -4|2 3 7|3 5 100 -5', lst())
 t('最小值與位置', '1 9|3 4 4 4|4 1 2 3 4|4 4 3 2 1', lst())
-t('高於平均的人數', '1 100|2 0 100|3 0 0 1|4 70 71 71 71', lst(0, 100))
+t('高於平均的人數', '2 0 1|3 1 1 2|1 100|2 0 100|3 0 0 1|4 70 71 71 71', lst(0, 100))
 t('倒序排成一行', '1 5|2 1 2|3 7 7 7', lst())
 t('尋找位置', '1 5 5|1 5 4|3 1 2 3 1|3 1 2 3 3|4 0 0 0 0 0', lst_x())
 # ---- S1-7 ----
@@ -152,7 +199,7 @@ def absent(g):
         g.put(-1)
 t('缺考不計', '-1|0 0 0 -1|100 -1|1 2 3 -1|0 50 -1', absent)
 t('存錢計畫', '1|2|3|4|5050|5051|100000', many(1, 1, 100000))
-t('質數判斷', '2|3|4|9|49|97|9973|9999|10000', many(1, 1, 10000))
+t('質數判斷', '2|3|4|9|49|121|143|97|9973|9999|10000', many(1, 1, 10000))
 def login(g): p = g.i(1000, 9999); [g.i(1000, 9999, near=[p, p + 1, p - 1]) for _ in range(3)]
 t('三次登入機會', '1234 1234 1234 1234|1234 4321 1111 1234|1234 1235 1234 1234|9999 1000 9998 9990|1000 1000 1001 1002', login)
 t('角谷猜想', '2|3|7|8|27|871|1000', many(1, 1, 1000))
@@ -264,7 +311,7 @@ def balance(g):
     a = [g.r.randint(0, 20) for _ in range(g.count(1, 40))]; b = a[:]; g.r.shuffle(b); g.put(2 * len(a) + 1)
     for x in a + [g.r.randint(1, 9)] + b: g.put(x)
 t('平衡位置', '1 5|2 0 3|2 3 0|3 4 9 4|3 0 0 0|4 1 -1 5 0|2 1 1', balance)
-t('連續K天最高業績', '1 5 1|3 1 2 3 3|3 -5 -2 -9 1|5 9 0 0 0 9 2', lst_k())
+t('連續K天最高業績', '4 1 2 3 9 2|4 9 3 2 1 2|1 5 1|3 1 2 3 3|3 -5 -2 -9 1|5 9 0 0 0 9 2', lst_k())
 def bonus(g):
     n = g.n(1, 100)
     for _ in range(g.n(1, 100, near=[1, 5, 20])): lr(g, n); g.i(-100, 100)

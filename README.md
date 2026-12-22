@@ -46,8 +46,10 @@ vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目�
 所以**不要改掉底線，也不要在根目錄放 `.nojekyll`**。題目改在 `_teacher/bank_s1.py`～`bank_s4.py`，練習題測資在 `cases.py`，示範題測資在 `demos.py`（S0 的題目直接改文字檔），改完執行：
 
 ```bash
-python3 _teacher/build.py && python3 _teacher/build_cases.py && python3 _teacher/build_site.py
+python3 _teacher/build.py && python3 _teacher/build_cases.py && python3 _teacher/build_site.py && python3 _teacher/wrong.py
 ```
+
+測資會自動補齊極值（正、負、0、上下限、只有一筆、全部相同…）。`wrong.py` 用故意寫錯的程式檢查測資夠不夠嚴格。
 
 最後一步會產生網站讀取的 `js/bank.js`。裡面有打包過的測資（瀏覽器評分需要），畫面上不顯示，但懂技術的人仍可還原。
 

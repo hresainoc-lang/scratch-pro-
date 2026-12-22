@@ -15,10 +15,10 @@
 測資輸出7：g w
 測資輸入8：mskjuueh
 測資輸出8：m h
-測資輸入9：zzwyywwyzzwwzyyzwywzzyzwzzwwzywyywwwwwyzzzzzzyywzzzyywzwwzyzzzzzyzwwwww
-測資輸出9：z w
-測資輸入10：ckodgeiswdnodjhcazujoqoeydtpplbycfrplzifbbdbsffgwsesvyzhdwzyldilgqzalcjjegeedzdrifusubflxghhpbotmoft
-測資輸出10：c t
+測資輸入9：y
+測資輸出9：y y
+測資輸入10：htihitthtittiithihhiiiiihtttttthhittthhitiithttttthtiiiiithhttthiithhthtttihhihttihhhtttihhhtttttitt
+測資輸出10：h t
 
 第7題 迴文判斷
 測資輸入1：level
@@ -81,10 +81,10 @@
 測資輸出7：d-r-y-b-n-e-n-g-l-v-u-x-y-y
 測資輸入8：shh
 測資輸出8：s-h-h
-測資輸入9：uesctwsmkgnpfrhhdjxbbibiqiplsyslalm
-測資輸出9：u-e-s-c-t-w-s-m-k-g-n-p-f-r-h-h-d-j-x-b-b-i-b-i-q-i-p-l-s-y-s-l-a-l-m
-測資輸入10：osvbdywcwzrnyjcayvyvzurctmevpxylcipbiqlivmyjhpjcjoetasojqqoadyxosdhqfflrvdpqrlozcnavymyfzgfqkoveotpn
-測資輸出10：o-s-v-b-d-y-w-c-w-z-r-n-y-j-c-a-y-v-y-v-z-u-r-c-t-m-e-v-p-x-y-l-c-i-p-b-i-q-l-i-v-m-y-j-h-p-j-c-j-o-e-t-a-s-o-j-q-q-o-a-d-y-x-o-s-d-h-q-f-f-l-r-v-d-p-q-r-l-o-z-c-n-a-v-y-m-y-f-z-g-f-q-k-o-v-e-o-t-p-n
+測資輸入9：uesct
+測資輸出9：u-e-s-c-t
+測資輸入10：m
+測資輸出10：m
 
 第10題 取代字元
 測資輸入1：

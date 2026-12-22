@@ -102,7 +102,7 @@ d('交換兩項', '4 1 2 3 4 1 4|3 7 8 9 2 3|1 5 1 1|3 1 2 3 2 2|3 1 2 3 3 1', s
 d('列出因數', '12|7|1|36|10000', N(1, 10000), one(lambda n: [i for i in range(1, n + 1) if n % i == 0]))
 d('因數個數', '12|7|1|36|10000', N(1, 10000), one(lambda n: sum(n % i == 0 for i in range(1, n + 1))))
 d('最大公因數', '12 18|7 5|1 1|9 9|100 75|1071 462', lambda g: (lambda k: (g.put(k * g.r.randint(1, 100)), g.put(k * g.r.randint(1, 100))))(g.r.randint(1, 100)) if not g.checking else (g.i(1, 10000), g.i(1, 10000)), two(gcd))
-d('判斷質數', '13|12|1|2|3|9|9973|9999', N(1, 10000), one(lambda n: yn(prime(n))))
+d('判斷質數', '13|12|1|2|3|9|121|143|9973|9999', N(1, 10000), one(lambda n: yn(prime(n))))
 d('倍數有幾個', '20 3|10 5|1 1|3 7|1000000000 7', lambda g: (g.i(1, 10**9), g.i(1, 10**9, near=[2, 3, 7, 10, 97, 1000])), two(lambda n, k: n // k))
 # ---- S2-2 ----
 d('數位和', '123|0|9|10|999999999', N(0, 10**9), lambda x: sum(ints(x[0])))
@@ -126,7 +126,7 @@ d('連續壓縮', 'aaabb|abc|a|aabaa|zzzzzzzzzzzz', word(), lambda x: ''.join(f'
 # ---- S2-5 ----
 d('畫一排星號', '3 1 5|2 2 2|1 1 1|20 10 1', many(3, 1, 50), lambda x: ['*' * n for n in ints(x)])
 d('較大值函式', '3 9|9 3|5 5|-2 -10', many(2), two(max))
-d('質數函式', '7|9|1|2|97|49', N(1, 1000), one(lambda n: yn(prime(n))))
+d('質數函式', '7|9|1|2|97|49|121|143|1000', N(1, 1000), one(lambda n: yn(prime(n))))
 d('階乘函式', '5|0|1|2|3|10|12', N(0, 12), one(factorial))
 d('距離函式', '3 8|5 -2|0 0|-3 -9', many(2), two(lambda a, b: abs(a - b)))
 # ---- S2-6 ----
@@ -197,12 +197,14 @@ d('費氏數列', '6|1|2|3|7|10|15', N(1, 15), one(lambda n: b3.fib(n - 1)))
 d('遞迴數位和', '123|0|9|10|999999999', N(0, 10**9), lambda x: sum(ints(x[0])))
 d('遞迴最大公因數', '12 18|7 5|1 1|9 9|100 75|1071 462', T['最大公因數'][0], two(gcd))
 # ---- S3-5 ----
-d('固定長度最大和', '6 2 1 5 1 3 2 3|3 -4 -1 -7 1|1 5 1|3 1 2 3 3', lst_k(), L(lambda a, k: max(sum(a[i:i + k]) for i in range(len(a) - k + 1))))
+d('固定長度最大和', '6 2 1 5 1 3 2 3|3 -4 -1 -7 1|4 1 2 3 9 2|4 9 3 2 1 2|1 5 1|3 1 2 3 3', lst_k(), L(lambda a, k: max(sum(a[i:i + k]) for i in range(len(a) - k + 1))))
 def pairsum(g): a = g.l(g.n(2, 100), -1000, 1000, sort=True, tight=(0, 300)); g.i(-2000, 2000, near=[a[0] + a[-1], a[0] * 2, a[0] + a[len(a) // 2]])
 d('兩數之和', '5 1 3 5 7 9 12|3 1 2 3 9|2 1 2 3|2 3 5 6|3 4 4 9 8|3 1 5 9 6', pairsum, L(lambda a, s: yn(any(x + y == s for x, y in combinations(a, 2)))))
 d('雙指標迴文', 'level|hello|a|ab|abba|abca', lambda g: g.raw(pal(1), r'[a-z]{1,100}'), lambda x: yn(x[0] == x[0][::-1]))
 def least(g): a = g.l(g.n(1, 100), 1, 1000); g.i(1, 100000, near=[sum(a), sum(a) + 1, sum(a) // 2 + 1, a[0], sum(a) // 4 + 1])
-d('達標的最短區間', '6 2 3 1 2 4 3 7|3 1 1 1 9|1 5 5|1 5 6|3 1 1 1 3|3 1 9 1 9', least, L(lambda a, s: min((j - i for i in range(len(a)) for j in range(i + 1, len(a) + 1) if sum(a[i:j]) >= s), default=0)))
+def shortest(a, s):
+    p = [0, *accumulate(a)]; return min((bisect_left(p, p[i] + s) - i for i in range(len(a)) if p[-1] - p[i] >= s), default=0)
+d('達標的最短區間', '6 2 3 1 2 4 3 7|3 1 1 1 9|1 5 5|1 5 6|3 1 1 1 3|3 1 9 1 9', least, L(shortest))
 d('已排序去重', '6 1 1 2 3 3 3|3 1 2 3|1 5|4 7 7 7 7', lst(sort=True, tight=(0, 30)), L(lambda a: row(sorted(set(a)))))
 # ---- S3-6 ----
 d('二分搜尋', '5 1 3 5 7 9 7|5 1 3 5 7 9 4|1 5 5|1 5 6|3 1 2 3 1|3 1 2 3 3', lst_x(sort=True, uniq=True), L(lambda a, x: a.index(x) + 1 if x in a else 0))
@@ -242,7 +244,7 @@ d('兩人一船', '4 50 70 30 60 100|2 40 50 90|1 5 5|3 5 5 5 5|3 5 5 5 10', boa
 d('挑K個最大和', '5 3 9 1 7 5 2|3 -5 -2 -9 2|1 4 1|3 1 2 3 3', lst_k(), L(lambda a, k: sum(sorted(a)[-k:])))
 # ---- S4-2 ----
 d('爬樓梯', '4|1|2|3|10|50', N(1, 50), one(b3.fib))
-d('最大連續和', '6 -2 4 -1 3 -5 2|3 -5 -2 -9|1 5|1 -5|4 1 2 3 4', lst(), L(lambda a: max(sum(a[i:j]) for i in range(len(a)) for j in range(i + 1, len(a) + 1))))
+d('最大連續和', '6 -2 4 -1 3 -5 2|3 -5 -2 -9|1 5|1 -5|4 1 2 3 4', lst(), L(lambda a: max(accumulate(a, lambda s, x: max(s, 0) + x))))
 def rob(a):
     p = q = 0
     for x in a: p, q = q, max(q, p + x)

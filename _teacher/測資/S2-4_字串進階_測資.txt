@@ -28,17 +28,17 @@ xyzabc
 13
 測資輸出7：klmnop
 測資輸入8：
+qq
+0
+測資輸出8：qq
+測資輸入9：
+ufejxahptbuytbgeptnvgzwnovnptdtgcoxvbnadxsrtkajtywcgvcjqozdcsojwznlqoxznywzjadydwhfqwqxbfabyaiudjyyi
+6
+測資輸出9：alkpdgnvzhaezhmkvztbmfctubtvzjzmiudbhtgjdyxzqgpzecimbipwufjiyupcftrwudftecfpgjejcnlwcwdhlghegoajpeeo
+測資輸入10：
 yotottttyttoyoyoyytotottyytyyyyyyooyytootyootytottyyyttooyyyoooyytotyotyyoottooytotytttyooottooyoyty
 14
-測資輸出8：mchchhhhmhhcmcmcmmhchchhmmhmmmmmmccmmhcchmcchmhchhmmmhhccmmmcccmmhchmchmmcchhccmhchmhhhmccchhccmcmhm
-測資輸入9：
-xdxzzdxzdxddddxxzzzxxzddxzdxxxzzxddzzdxxzddxxdxzdxxzzdzzdxdzxdxzxxxzxddxzzddddxzddddzzddxxdxzxxxx
-6
-測資輸出9：djdffjdfjdjjjjddfffddfjjdfjdddffdjjffjddfjjddjdfjddffjffjdjfdjdfdddfdjjdffjjjjdfjjjjffjjddjdfdddd
-測資輸入10：
-b
-21
-測資輸出10：w
+測資輸出10：mchchhhhmhhcmcmcmmhchchhmmhmmmmmmccmmhcchmcchmhchhmmmhhccmmmcccmmhchmchmmcchhccmhchmhhhmccchhccmcmhm
 
 第7題 最常出現的字母
 測資輸入1：banana
@@ -57,10 +57,10 @@ b
 測資輸出7：z 2
 測資輸入8：aabbb
 測資輸出8：b 3
-測資輸入9：colidtwgssqexgnzwvhocrtvriayfjlckiykhzlygfvalripfwrkggmiguskbkympnotbpwprpygkzianmfrqfzdjimvvejkkksd
-測資輸出9：k 9
-測資輸入10：vpmuurp
-測資輸出10：p 2
+測資輸入9：nn
+測資輸出9：n 2
+測資輸入10：colidtwgssqexgnzwvhocrtvriayfjlckiykhzlygfvalripfwrkggmiguskbkympnotbpwprpygkzianmfrqfzdjimvvejkkksd
+測資輸出10：k 9
 
 第8題 子字串出現次數
 測資輸入1：
@@ -100,9 +100,9 @@ abcab
 ab
 測資輸出9：2
 測資輸入10：
-aavhhvhavavavaavhvaaahvvvvahhvvvhhhvavahhavahaaaav
-va
-測資輸出10：8
+yppkazlyoihwvllmcfdhcyjvzyycevavswvfxspuzabogkncfehtmphudvqlybeuradmyczqtuczwrafhsqrukqrscbxgidpgwws
+e
+測資輸出10：3
 
 第9題 連續解壓縮
 測資輸入1：a3b2
@@ -164,6 +164,10 @@ abc
 cba
 測資輸出9：Yes
 測資輸入10：
+oo
+oo
+測資輸出10：Yes
+測資輸入11：
 suktcjdvunxqzlqmmrdvxqwypgtlurrojhdhbvawpzsxznfvkaglnduyntpimdsrriabpyywjrevmsyuiprfyfibldsyfxlmxuxx
 ywptusmunxqqklvjpnbrfirqbdvfrvmdvnrhkfsdxjwaxdbypyoumidyizyracriuwmsgfpydyzuxmxvtxtguazrxpjlnlsehsll
-測資輸出10：Yes
+測資輸出11：Yes

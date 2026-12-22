@@ -24,21 +24,21 @@ abcdef
 6
 測資輸出6：abcdef
 測資輸入7：
-fiefefeifffeeffeiefieififeeefefifeeeiiffeeiifeeeeiifefefeeefeefieiififfiefeffifffiiieieeefeeieifffff
-100
-測資輸出7：fiefefeifffeeffeiefieififeeefefifeeeiiffeeiifeeeeiifefefeeefeefieiififfiefeffifffiiieieeefeeieifffff
-測資輸入8：
-kbikbkkkiki
-8
-測資輸出8：kbkkkiki
-測資輸入9：
 hh
 2
-測資輸出9：hh
+測資輸出7：hh
+測資輸入8：
+fiefefeifffeeffeiefieififeeefefifeeeiiffeeiifeeeeiifefefeeefeefieiififfiefeffifffiiieieeefeeieifffff
+100
+測資輸出8：fiefefeifffeeffeiefieififeeefefifeeeiiffeeiifeeeeiifefefeeefeefieiififfiefeffifffiiieieeefeeieifffff
+測資輸入9：
+kbikbkkkiki
+8
+測資輸出9：kbkkkiki
 測資輸入10：
-mw
-2
-測資輸出10：mw
+m
+1
+測資輸出10：m
 
 第7題 日期拆解
 測資輸入1：2026-03-05
@@ -156,15 +156,15 @@ fifyfyfyiyiyfiyyyfffifiyiyyfyyyfiyyyyffyifffyfiyff
 bccmbbbmbcbcbccmbbcbbmmmmcmcbmcccmmmcmmcbbmbbcmmbm
 測資輸出8：fifyfyfyiyiyfiyyyfffifiyiyyfyyyfiyyyyffyifffyfiyffbccmbbbmbcbcbccmbbcbbmmmmcmcbmcccmmmcmmcbbmbbcmmbm
 測資輸入9：
+pp
+2
+vvvwxvxw
+測資輸出9：ppvvvwxvxw
+測資輸入10：
 ieqicwzbylhavq
 6
 ueoqijvzofqpaogjfoftf
-測資輸出9：ieqicwueoqijvzofqpaogjfoftfzbylhavq
-測資輸入10：
-nbc
-0
-yydlr
-測資輸出10：yydlrnbc
+測資輸出10：ieqicwueoqijvzofqpaogjfoftfzbylhavq
 
 第10題 序號分組
 測資輸入1：12345678
@@ -183,7 +183,7 @@ yydlr
 測資輸出7：000
 測資輸入8：0070
 測資輸出8：007-0
-測資輸入9：4555629912088545470677234177446646384330177876106462214664880055381193069345849404375493255432027395
-測資輸出9：455-562-991-208-854-547-067-723-417-744-664-638-433-017-787-610-646-221-466-488-005-538-119-306-934-584-940-437-549-325-543-202-739-5
-測資輸入10：290902929229222922009290202090020
-測資輸出10：290-902-929-229-222-922-009-290-202-090-020
+測資輸入9：0
+測資輸出9：0
+測資輸入10：4555629912088545470677234177446646384330177876106462214664880055381193069345849404375493255432027395
+測資輸出10：455-562-991-208-854-547-067-723-417-744-664-638-433-017-787-610-646-221-466-488-005-538-119-306-934-584-940-437-549-325-543-202-739-5
