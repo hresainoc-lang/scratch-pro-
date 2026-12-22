@@ -40,6 +40,7 @@ vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目�
 
 `question-bank/` 是另外整理的文字題庫（S0 到 S4-4，28 組、每組 10 題），和網站內建的 60 題無關。
 題目改在 `bank_s1.py`～`bank_s4.py`，再執行 `python3 question-bank/build.py` 重新產生文字檔。
+練習題的測資規格在 `cases.py`，執行 `python3 question-bank/build_cases.py` 會重新產生 `測資/`；改了題目後兩個都要跑。
 
 改完題庫或引擎後執行測試（需要 Node 22 以上和 Python 3）：
 

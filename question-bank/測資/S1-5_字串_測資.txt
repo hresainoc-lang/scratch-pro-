@@ -1,0 +1,139 @@
+第6題 頭尾字元
+測資輸入1：apple
+測資輸出1：a e
+測資輸入2：z
+測資輸出2：z z
+測資輸入3：ab
+測資輸出3：a b
+測資輸入4：aa
+測資輸出4：a a
+測資輸入5：abcdefghij
+測資輸出5：a j
+測資輸入6：xxttxtqtxqxxqtqqxqxqxtxqqxxxxqxxxtqtxqqxtxxxxtqtxxqxttxxqtxttqqqtxtxxxtqtqtqtqqxtqqxxqqtqxxxxxxxqtqt
+測資輸出6：x t
+測資輸入7：grbrhxzsdciobtzrcorwzqnfqquzrpmzlfrnrzqjwumaazxfnqsopsbkmrpqpasyjvgrpwxdjojctwww
+測資輸出7：g w
+測資輸入8：mskjuueh
+測資輸出8：m h
+測資輸入9：zzwyywwyzzwwzyyzwywzzyzwzzwwzywyywwwwwyzzzzzzyywzzzyywzwwzyzzzzzyzwwwww
+測資輸出9：z w
+測資輸入10：ckodgeiswdnodjhcazujoqoeydtpplbycfrplzifbbdbsffgwsesvyzhdwzyldilgqzalcjjegeedzdrifusubflxghhpbotmoft
+測資輸出10：c t
+
+第7題 迴文判斷
+測資輸入1：level
+測資輸出1：Yes
+測資輸入2：hello
+測資輸出2：No
+測資輸入3：a
+測資輸出3：Yes
+測資輸入4：aa
+測資輸出4：Yes
+測資輸入5：ab
+測資輸出5：No
+測資輸入6：abba
+測資輸出6：Yes
+測資輸入7：abca
+測資輸出7：No
+測資輸入8：abcba
+測資輸出8：Yes
+測資輸入9：abcda
+測資輸出9：No
+測資輸入10：izazziaiczaciaaccccaaaaicacciicacciiicciicacaciacaacaicacacaicciiiccaciiccaciaaaaccccaaicazciaizzazi
+測資輸出10：No
+
+第8題 母音個數
+測資輸入1：education
+測資輸出1：5
+測資輸入2：rhythm
+測資輸出2：0
+測資輸入3：a
+測資輸出3：1
+測資輸入4：b
+測資輸出4：0
+測資輸入5：aeiou
+測資輸出5：5
+測資輸入6：aaa
+測資輸出6：3
+測資輸入7：bcdfg
+測資輸出7：0
+測資輸入8：u
+測資輸出8：1
+測資輸入9：programming
+測資輸出9：3
+測資輸入10：sxxvygyecgftwjokebwlxrgbcccdxiyxsnxbdtuxzapljfjyklnnupmherjtjrgyanzpwhzmumhjtueefodcptjfbkwjeqnwffkg
+測資輸出10：15
+
+第9題 字元間加減號
+測資輸入1：abc
+測資輸出1：a-b-c
+測資輸入2：q
+測資輸出2：q
+測資輸入3：ab
+測資輸出3：a-b
+測資輸入4：aaa
+測資輸出4：a-a-a
+測資輸入5：xyzzy
+測資輸出5：x-y-z-z-y
+測資輸入6：tnenttneettnetteennnenntnneentnnnnnteennnteenennennentenenntttettntenntetnnnetttnneennneteetneeentnn
+測資輸出6：t-n-e-n-t-t-n-e-e-t-t-n-e-t-t-e-e-n-n-n-e-n-n-t-n-n-e-e-n-t-n-n-n-n-n-t-e-e-n-n-n-t-e-e-n-e-n-n-e-n-n-e-n-t-e-n-e-n-n-t-t-t-e-t-t-n-t-e-n-n-t-e-t-n-n-n-e-t-t-t-n-n-e-e-n-n-n-e-t-e-e-t-n-e-e-e-n-t-n-n
+測資輸入7：drybnenglvuxyy
+測資輸出7：d-r-y-b-n-e-n-g-l-v-u-x-y-y
+測資輸入8：shh
+測資輸出8：s-h-h
+測資輸入9：uesctwsmkgnpfrhhdjxbbibiqiplsyslalm
+測資輸出9：u-e-s-c-t-w-s-m-k-g-n-p-f-r-h-h-d-j-x-b-b-i-b-i-q-i-p-l-s-y-s-l-a-l-m
+測資輸入10：osvbdywcwzrnyjcayvyvzurctmevpxylcipbiqlivmyjhpjcjoetasojqqoadyxosdhqfflrvdpqrlozcnavymyfzgfqkoveotpn
+測資輸出10：o-s-v-b-d-y-w-c-w-z-r-n-y-j-c-a-y-v-y-v-z-u-r-c-t-m-e-v-p-x-y-l-c-i-p-b-i-q-l-i-v-m-y-j-h-p-j-c-j-o-e-t-a-s-o-j-q-q-o-a-d-y-x-o-s-d-h-q-f-f-l-r-v-d-p-q-r-l-o-z-c-n-a-v-y-m-y-f-z-g-f-q-k-o-v-e-o-t-p-n
+
+第10題 取代字元
+測資輸入1：
+banana
+a
+o
+測資輸出1：bonono
+測資輸入2：
+hello
+z
+q
+測資輸出2：hello
+測資輸入3：
+a
+a
+b
+測資輸出3：b
+測資輸入4：
+a
+b
+c
+測資輸出4：a
+測資輸入5：
+aaaa
+a
+z
+測資輸出5：zzzz
+測資輸入6：
+abcabc
+c
+c
+測資輸出6：abcabc
+測資輸入7：
+abab
+b
+a
+測資輸出7：aaaa
+測資輸入8：
+qgqtgggtqtqggtgtgqttttgtgqgqtqqqqggttgqqgggqqqggqtggggqtggqqtgtgqqttttqgtqqtqqtgtqgggtttqqqqtttttttt
+q
+o
+測資輸出8：ogotgggtotoggtgtgottttgtgogotooooggttgoogggoooggotggggotggootgtgoottttogtootootgtogggtttooootttttttt
+測資輸入9：
+qlropwhjbtidsxprondagfqkvjeslpbodybpsmz
+d
+h
+測資輸出9：qlropwhjbtihsxpronhagfqkvjeslpbohybpsmz
+測資輸入10：
+d
+a
+r
+測資輸出10：d
