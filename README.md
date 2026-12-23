@@ -9,7 +9,9 @@
 
 用 GitHub Pages 發布：Settings → Pages → Source 選「Deploy from a branch」，分支選 `main`、資料夾選 `/ (root)`。
 
-- S0～S4 題庫 280 題：28 組，每組 5 題示範、5 題練習，自動評分，不顯示隱藏測資與解答
+- 題庫 S0～S4 共 280 題：28 組，每組 5 題示範、5 題練習，自動評分，不顯示隱藏測資與解答
+- 加練系列 270 題：另外 27 組（加練 1-1～4-4），主題和題庫 S1～S4 相同，給想多練的學生
+- 藍字圖解：題目裡比較難的詞是藍字，點了會跳出圖和說明；老師題庫另有「圖解」按鈕連到圖解課
 - 闖關 60 題，分成 6 個單元，每單元 10 題，由淺到深分成基礎、進階、挑戰；前 5 個單元有附逐步指引的示範題
 - 試跑：輸入紙帶、慢動作、變數和清單即時顯示
 - 評分：每題有多組測資；沒過會列出輸入、正確輸出和你的輸出
@@ -29,7 +31,8 @@
 ```
 js/spec.js       積木規格（新增積木從這裡開始）
 js/problems.js   內建題庫
-js/course.js     S0～S4 題庫（資料在產生的 js/bank.js）
+js/course.js     題庫與加練系列（資料在產生的 js/bank.js）
+js/glossary.js   藍字圖解的詞彙、說明和圖
 js/engine.js     執行引擎與評分
 js/python.js     積木轉 Python
 js/blocks.js     工具箱、積木與程式互轉、操作指引
@@ -40,18 +43,25 @@ js/store.js      瀏覽器存檔、題組格式
 vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目錄 LICENSE 與 TRADEMARK）
 ```
 
-### S0～S4 題庫
+### 題庫與加練系列
 
-`question-bank/` 是 28 組、280 題的題目文字檔；`_teacher/` 放參考解答與測資，之後給教師介面使用。GitHub Pages 不會發布底線開頭的資料夾，
-所以**不要改掉底線，也不要在根目錄放 `.nojekyll`**。題目改在 `_teacher/bank_s1.py`～`bank_s4.py`，練習題測資在 `cases.py`，示範題測資在 `demos.py`（S0 的題目直接改文字檔），改完執行：
+`question-bank/` 是題庫 S0～S4 的題目文字檔（28 組、280 題），`question-bank/加練系列/` 是加練系列（27 組、270 題）；`_teacher/` 放參考解答與測資，之後給教師介面使用。GitHub Pages 不會發布底線開頭的資料夾，
+所以**不要改掉底線，也不要在根目錄放 `.nojekyll`**。
+
+- 題庫 S0～S4：題目直接改文字檔；測資規格和解答在 `main_cases.py`（S0 在 `cases.py`、`demos.py`）。
+- 加練系列：題目改在 `bank_s1.py`～`bank_s4.py`（文字檔是產生的），測資在 `cases.py`、`demos.py`。
+
+改完執行：
 
 ```bash
 python3 _teacher/build.py && python3 _teacher/build_cases.py && python3 _teacher/build_site.py && python3 _teacher/wrong.py
 ```
 
-測資會自動補齊極值（正、負、0、上下限、只有一筆、全部相同…）。`wrong.py` 用故意寫錯的程式檢查測資夠不夠嚴格。
+測資會自動補齊極值（正、負、0、上下限、只有一筆、全部相同…）。`wrong.py`（題庫的在 `wrong_main.py`）用故意寫錯的程式檢查測資夠不夠嚴格。
 
 最後一步會產生網站讀取的 `js/bank.js`。裡面有打包過的測資（瀏覽器評分需要），畫面上不顯示，但懂技術的人仍可還原。
+
+藍字詞彙在 `js/glossary.js` 的 `TERMS`，一行一個詞：標題、要標藍的詞、圖、說明。同一段文字裡每個詞只標第一次。
 
 改完題庫或引擎後執行測試（需要 Node 22 以上和 Python 3）：
 

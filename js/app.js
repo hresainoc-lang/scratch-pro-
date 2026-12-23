@@ -1,7 +1,7 @@
 import { h, $, dialog, toast, download, pickFile } from './dom.js';
 import { store, cleanSet, encodeSet, decodeSet, newId } from './store.js';
 import { UNITS, LEVELS, BUILTIN } from './problems.js';
-import { COURSE, COURSE_PROBLEMS, STAGES } from './course.js';
+import { COURSE, COURSE_PROBLEMS, SERIES } from './course.js';
 import { openWorkbench } from './workbench.js';
 
 const root = $('#app');
@@ -24,28 +24,32 @@ function path(problems, next) {
         h('i', {}, ok ? '✓' : String(i + 1)), h('span', {}, p.title), h('small', {}, ok ? '' : state)));
   }));
 }
-// 首頁分頁：S0～S4 題庫、闖關 60 題、老師的題組
+// 首頁分頁：上排選系列（題庫、加練系列、闖關 60 題、老師的題組），下排選階段
 const QUEST = 'quest', MINE = 'mine';
 const viewOf = (id) => COURSE_PROBLEMS.find((p) => p.id === id)?.id.slice(0, 2) ?? (BUILTIN.some((p) => p.id === id) ? QUEST : MINE);
 function home(target) {
   document.title = '積木程式練習';
-  const views = [...STAGES.map((s) => [s, s]), [QUEST, '闖關 60 題'], ...(store.sets.length ? [[MINE, '老師的題組']] : [])];
+  const series = [...SERIES, { name: '闖關 60 題', stages: [[QUEST, '闖關 60 題']] }, ...(store.sets.length ? [{ name: '老師的題組', stages: [[MINE, '老師的題組']] }] : [])];
+  const views = series.flatMap((s) => s.stages);
   const view = views.some(([k]) => k === store.view) ? store.view : 'S0';
   const groups = COURSE.filter((g) => g.stage === view);
   const here = groups.length ? groups.flatMap((g) => g.problems) : view === QUEST ? BUILTIN : store.sets.flatMap((s) => s.problems);
   const next = here.find((p) => !passed(p)), count = here.filter(passed).length;
   const label = views.find(([k]) => k === view)[1];
+  const now = series.find((s) => s.stages.some(([k]) => k === view));
+  const tab = (k, t, on) => h('a', { class: 'button' + (on ? ' primary' : ''), href: `#/g/${k}`, 'aria-current': on && 'page' }, t);
   const jump = h('select', { id: 'jump', onchange: () => { if (jump.value) location.hash = `#/g/${jump.value}`; } }, h('option', { value: '' }, '— 請選擇題組 —'),
-    COURSE.map((g) => h('option', { value: g.code }, `[${g.stage}] ${g.code} ${g.name}`)));
+    SERIES.map((s) => h('optgroup', { label: s.name }, COURSE.filter((g) => s.stages.some(([k]) => k === g.stage)).map((g) => h('option', { value: g.code }, `${g.label} ${g.name}`)))));
   jump.value = target && COURSE.some((g) => g.code === target) ? target : '';
   const total = (l) => `${l.filter(passed).length} / ${l.length} 完成`;
   root.replaceChildren(h('main', { class: 'home' },
     h('header', { class: 'lead' }, h('div', {}, h('h1', {}, '積木程式練習'), h('p', {}, `${store.who ? store.who + '，' : ''}${label} 已完成 ${count} / ${here.length} 題。想從哪一題開始都可以。`)),
       next ? h('a', { class: 'button primary big', href: `#/p/${next.id}` }, `${count ? '繼續' : '開始'}：${next.title}`) : h('strong', {}, `${label} 全部完成了！`)),
-    h('div', { class: 'views' }, h('div', { class: 'viewtabs' }, views.map(([k, t]) => h('a', { class: 'button' + (k === view ? ' primary' : ''), href: `#/g/${k}`, 'aria-current': k === view && 'page' }, t))),
+    h('div', { class: 'views' }, h('div', { class: 'viewtabs series' }, series.map((s) => tab(s.stages[0][0], s.name, s === now))),
       h('label', { for: 'jump' }, '題組', jump)),
+    now.stages.length > 1 && h('div', { class: 'viewtabs' }, now.stages.map(([k, t]) => tab(k, t, k === view))),
     view !== MINE && h('p', { class: 'legend' }, groups.length ? ['示範題', '練習題'].map((l, i) => h('span', { class: `lv${i}` }, h('i', {}), l)) : LEVELS.map((l, i) => h('span', { class: `lv${i + 1}` }, h('i', {}), l))),
-    ...groups.map((g) => h('section', { class: 'stage' + (g.problems.includes(next) ? ' here' : ''), id: g.code }, h('div', {}, h('h2', {}, `${g.code}　${g.name}`), h('p', {}, total(g.problems))), path(g.problems, next))),
+    ...groups.map((g) => h('section', { class: 'stage' + (g.problems.includes(next) ? ' here' : ''), id: g.code }, h('div', {}, h('h2', {}, `${g.label}　${g.name}`), h('p', {}, total(g.problems))), path(g.problems, next))),
     ...(view === QUEST ? UNITS : []).map((u, i) => h('section', { class: 'stage' + (u.problems.includes(next) ? ' here' : '') }, h('div', {}, h('h2', {}, `第 ${i + 1} 關　${u.name}`), h('p', {}, u.about), h('p', {}, total(u.problems))), path(u.problems, next))),
     ...(view === MINE ? store.sets : []).map((s) => h('section', { class: 'stage' }, h('div', {}, h('h2', {}, s.name), h('p', {}, '老師的題組'), h('p', {}, total(s.problems)), h('a', { href: `#/edit/${s.id}` }, '編輯與分享')), path(s.problems))),
     h('footer', { class: 'foot' },

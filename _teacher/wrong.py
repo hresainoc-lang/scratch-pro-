@@ -120,17 +120,17 @@ w('多次買賣股票', '只買賣一次', L(lambda a: max([0] + [y - x for x, y
 w('島嶼數量', '數陸地格數', lambda x: ''.join(x[2:]).count('1')); w('最短行車距離', '只看直達道路', lambda x: next((z for u, v, z in pairs(ints(x[2:]), 3) if {u, v} == {1, int(x[0])}), -1)); w('最大的轉運站', '一樣多取較大', lambda x: (lambda c, n: (lambda k: row([k, c[k]]))(max(range(n, 0, -1), key=lambda i: c[i])))(Counter(ints(x[2:])), int(x[0])))
 
 def main():
-    import build_cases, demos, build
-    sol = {p['title']: p for _, _, ps in build_cases.groups() for p in ps}
-    miss, cache = [], {}
-    for title, why, f in W:
+    import build_cases, demos, build, wrong_main
+    sol = {p.get('key', p['title']): p for _, _, ps in build_cases.groups() for p in ps}
+    miss, cache, all_ = [], {}, W + wrong_main.W
+    for title, why, f in all_:
         p = sol.get(title) or dict(title=title, ex=[], solve=demos.SOLVE[title])
         cs = cache.get(title) or cache.setdefault(title, build_cases.cases(p)); caught = 0
         for i, o in cs:
             try: caught += build.answer(dict(solve=f), ' '.join(i)) != o
             except Exception: caught += 1  # 當掉也算沒過
         if caught < 1: miss.append(f'{title}：{why}')
-    print(len(W), '個不完備程式，涵蓋', len({t for t, *_ in W}), '題，沒擋下', len(miss)); print('\n'.join(miss))
+    print(len(all_), '個不完備程式，涵蓋', len({t for t, *_ in all_}), '題，沒擋下', len(miss)); print('\n'.join(miss))
     return not miss
 
 if __name__ == '__main__': raise SystemExit(not main())

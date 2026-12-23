@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { Machine, RunError, tokens, grade } from './engine.js';
 import { toPython } from './python.js';
 import { OPEN } from './course.js';
+import { blueWords, lessonLinks } from './glossary.js';
 import * as BK from './blocks.js';
 import { fromOldState } from './migrate.js';
 const { B } = BK;
@@ -31,7 +32,7 @@ export function openWorkbench(root, p, next) {
   root.replaceChildren(page);
   page.dataset.show = 'panel';
 
-  const ws = BK.injectEditor(stage);
+  const ws = BK.injectEditor(stage, p.blocks);
   if (new URLSearchParams(location.search).has('debug')) window.__ws = ws;
   // 螢幕窄的時候可以把積木區收起來
   let paletteOn = true;
@@ -89,11 +90,12 @@ export function openWorkbench(root, p, next) {
   }
   const io = (c) => h('div', { class: 'io' }, h('div', {}, h('b', {}, '輸入'), h('pre', {}, c.in || '（沒有輸入）')), h('div', {}, h('b', {}, '輸出'), h('pre', {}, c.out)));
   function showTask() {
-    if (p.course) return panel.replaceChildren(...[h('h1', {}, p.title), h('p', { class: 'note' }, `${p.unit}・${p.kind}題・${p.tags.join('・')}`), h('p', { class: 'desc' }, p.desc),
-      p.inp && [h('h2', {}, '輸入說明'), h('p', {}, p.inp)], p.out && [h('h2', {}, '輸出說明'), h('p', {}, p.out)],
+    if (p.course) return panel.replaceChildren(...[h('h1', {}, p.title), h('p', { class: 'note' }, `${p.unit}・${p.kind}題・${p.tags.join('・')}`), [p.desc, p.inp, p.out, p.tip].some((t) => t && blueWords(t).length > 1) && h('p', { class: 'note' }, '看不懂的詞？點藍色的字，會跳出圖和說明。'), h('p', { class: 'desc' }, blueWords(p.desc)),
+      p.inp && [h('h2', {}, '輸入說明'), h('p', {}, blueWords(p.inp))], p.out && [h('h2', {}, '輸出說明'), h('p', {}, blueWords(p.out))],
       h('h2', {}, '範例'), p.cases.slice(0, OPEN).map(io),
-      h('p', { class: 'note' }, '每一次「詢問並等待」會讀走一行輸入，每一次「說出」會輸出一行。'),
-      p.tip && h('details', { open: true }, h('summary', {}, '自學技巧'), h('p', {}, p.tip)),
+      h('p', { class: 'note' }, p.line ? '每一次「詢問並等待」會讀走一整行，空白也算在裡面。每一次「說出」會輸出一行。' : '每一次「詢問並等待」會讀走一個輸入（用空白或換行隔開的就算一個），每一次「說出」會輸出一行。'),
+      p.tip && h('details', { open: true }, h('summary', {}, '自學技巧'), h('p', {}, blueWords(p.tip))),
+      p.pics?.length && [h('h2', {}, '還是看不懂？看圖解課'), h('div', { class: 'row' }, lessonLinks(p.pics))],
       p.related.length && [h('h2', {}, p.tip ? '學會了就挑戰這些練習題' : '先複習這些示範題的自學技巧'), h('ul', { class: 'related' }, p.related.map((r) => h('li', {}, h('a', { href: `#/p/${r.id}` }, r.title))))],
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => open('run') }, '試跑我的積木'))].flat(9).filter(Boolean));
     panel.replaceChildren(h('h1', {}, p.title), h('p', { class: 'desc' }, p.desc),
@@ -109,7 +111,7 @@ export function openWorkbench(root, p, next) {
   let runId = 0, runInput = p.cases[0].in, wake = null;
   function stopRun() { runId++; wake?.(null); wake = null; mark(null); }
   function showRun() {
-    const area = h('textarea', { rows: 2, spellcheck: 'false', value: runInput, id: 'run-input', oninput: () => { runInput = area.value; drawTape(tokens(area.value), 0); } });
+    const area = h('textarea', { rows: Math.min(6, Math.max(2, runInput.split('\n').length)), spellcheck: 'false', value: runInput, id: 'run-input', oninput: () => { runInput = area.value; drawTape(tokens(area.value, p.line), 0); } });
     const tape = h('div', { class: 'tape', 'aria-label': '輸入紙帶' }), out = h('pre', { class: 'out', 'aria-live': 'polite' }), watch = h('div', { class: 'watch' }), info = h('pre', { class: 'out' }), infoBox = h('div', { hidden: true }, h('h2', {}, '訊息視窗'), h('p', {}, '只給自己看，評分時不算。'), info), msg = h('div', { class: 'msg', role: 'status' });
     const drawTape = (list, pos) => {
       tape.replaceChildren(...(list.length ? list.map((t, i) => h('span', { class: i < pos ? 'used' : i === pos ? 'next' : '' }, t)) : [h('em', {}, '沒有輸入，程式詢問時再請你回答')]));
@@ -123,7 +125,7 @@ export function openWorkbench(root, p, next) {
       stopRun(); const me = runId;
       idle(false); out.textContent = ''; info.textContent = ''; infoBox.hidden = true; msg.replaceChildren(); watch.replaceChildren();
       if (!BK.toProgram(ws).hasHat) { msg.textContent = NO_HAT; idle(true); return; }
-      const m = new Machine(BK.toProgram(ws), tokens(area.value), { interactive: true, username: store.who });
+      const m = new Machine(BK.toProgram(ws), tokens(area.value, p.line), { interactive: true, username: store.who });
       m.hidden = ws.monitors.hidden();
       let shown = 0, told = 0;
       const paint = () => {
@@ -162,7 +164,7 @@ export function openWorkbench(root, p, next) {
     }
     panel.replaceChildren(h('label', { for: 'run-input' }, '輸入'), area, tape,
       h('div', { class: 'row' }, go, slow, stopBtn), msg, h('h2', {}, '說出的內容'), out, infoBox, h('h2', {}, '變數和清單'), watch);
-    drawTape(tokens(area.value), 0);
+    drawTape(tokens(area.value, p.line), 0);
   }
 
   // ---- 評分 ----
@@ -173,7 +175,7 @@ export function openWorkbench(root, p, next) {
     function doGrade() {
       const prog = BK.toProgram(ws);
       if (!prog.main.length) { box.replaceChildren(h('p', { class: 'bad' }, prog.hasHat ? '「當綠旗被點擊」下面還沒有積木，先拼一點再來評分。' : NO_HAT)); return; }
-      const rs = grade(prog, p.cases), ok = rs.filter((r) => r.ok).length, all = ok === rs.length;
+      const rs = grade(prog, p.cases, p.line), ok = rs.filter((r) => r.ok).length, all = ok === rs.length;
       store.record(p.id, ok, rs.length); keep();
       const why = (r) => r.error || (r.missing ? '詢問的次數比輸入多，後面讀到的是空白。' : r.unread ? `還有 ${r.unread} 個輸入沒有讀。` : r.output ? '' : '沒有說出任何東西。');
       box.replaceChildren(h('div', { class: 'score ' + (all ? 'pass' : '') }, h('strong', {}, `${ok} / ${rs.length}`), h('span', {}, all ? '全部答對！' : p.course ? '還差一點。先對照範例，再想想特別的輸入，例如 0、負數、只有一個數。' : '還差一點，打開沒過的測資看看哪裡不同。')),

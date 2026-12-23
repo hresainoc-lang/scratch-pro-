@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { BUILTIN, UNITS } from '../js/problems.js';
 import { Machine, runAll, grade, compare, normalize } from '../js/engine.js';
-import { COURSE, COURSE_PROBLEMS } from '../js/course.js';
+import { COURSE, COURSE_PROBLEMS, SERIES } from '../js/course.js';
+import { terms, pieces } from '../js/glossary.js';
 import { toPython } from '../js/python.js';
 
 const L = (v) => ({ op: 'lit', v: String(v) });
@@ -98,9 +99,10 @@ test('中斷循環、繼續下一個循環、重複當、比較與次方', () =>
   assert.deepEqual([b('ne'), b('le'), b('ge'), b('pow'), val({ op: 'join', A: { op: 'bool', M: 'true' }, B: L('') })], ['false', 'true', 'true', '4', 'true']);
 });
 
-test('S0～S4 題庫：28 組、每組 10 題，題號不重複，內容完整', () => {
-  assert.equal(COURSE.length, 28);
-  assert.equal(new Set([...COURSE_PROBLEMS, ...BUILTIN].map((p) => p.id)).size, 340);
+test('題庫：主系列 28 組、加練系列 27 組，每組 10 題，題號不重複，內容完整', () => {
+  assert.deepEqual([COURSE.filter((g) => g.code[0] === 'S').length, COURSE.filter((g) => g.code[0] === 'X').length], [28, 27]);
+  assert.deepEqual(SERIES.flatMap((s) => s.stages.map(([k]) => k)), [...new Set(COURSE.map((g) => g.stage))]);
+  assert.equal(new Set([...COURSE_PROBLEMS, ...BUILTIN].map((p) => p.id)).size, 610);
   for (const g of COURSE) {
     assert.equal(g.problems.length, 10, g.code);
     g.problems.forEach((p, i) => {
@@ -111,20 +113,69 @@ test('S0～S4 題庫：28 組、每組 10 題，題號不重複，內容完整',
     });
   }
 });
-test('S0～S4 題庫可以用積木解出並評分', () => {
+test('藍字：每個詞都有圖和說明，標藍後文字不變', () => {
+  assert.ok(terms.length > 100);
+  for (const t of terms) { assert.ok(t.title && t.pic.length && t.pic.every((p) => p.h > 0 && p.draw) && t.text.length, t.title); }
+  for (const p of COURSE_PROBLEMS) for (const x of [p.desc, p.inp, p.out, p.tip]) if (x) assert.equal(pieces(x).map((q) => q.word ?? q).join(''), x, p.id);
+  const hit = (s) => pieces(s).filter((x) => x.term).map((x) => `${x.word}=${x.term.title}`);
+  assert.deepEqual(hit('求最大公因數，再求因數'), ['最大公因數=最大公因數', '因數=因數']);
+  assert.deepEqual(hit('兩個因數、因數'), ['因數=因數']);
+  assert.deepEqual(hit('summer 的左邊'), []);
+});
+test('舊的 S1～S4 進度會搬到加練系列，而且只搬一次', async () => {
+  const box = { 'practice.v1': JSON.stringify({ who: '小明', done: { 'S1-1-6': { passed: 3, total: 3 }, 'S0-1': { passed: 1, total: 1 }, u1p1: { passed: 1, total: 2 } }, tries: { 'S4-4-10': 2 }, drafts: { 'S2-1-7': '積木' }, sets: [] }) };
+  globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+  const { store } = await import('../js/store.js?a');
+  assert.deepEqual([store.done('X1-1-6')?.passed, store.done('S1-1-6'), store.done('S0-1')?.passed, store.done('u1p1')?.total, store.tries('X4-4-10'), store.draft('X2-1-7')], [3, undefined, 1, 2, 2, '積木']);
+  store.record('S1-1-6', 1, 2);
+  const again = (await import('../js/store.js?b')).store;
+  assert.deepEqual([again.done('S1-1-6').passed, again.done('X1-1-6').passed], [1, 3]);
+  delete globalThis.localStorage;
+});
+test('整行讀取與大小寫積木', () => {
+  const ask = { op: 'ask', A: L('') }, say = (A) => ({ op: 'say', A }), ans = { op: 'answer' };
+  const prog = main(ask, say(ans), ask, say({ op: 'case', M: 'upper', A: ans }), say({ op: 'isupper', A: ans }));
+  assert.equal(runAll(prog, 'a b  c\r\n\nd E', true).output, 'a b  c\nD E\nfalse');
+  assert.equal(runAll(prog, 'a b  c').output, 'a\nB\nfalse');
+  assert.deepEqual(['A', 'a', '1', ''].map((c) => val({ op: 'isupper', A: L(c) })), ['true', 'false', 'false', 'false']);
+  assert.match(toPython(prog), /\.upper\(\)/); assert.match(toPython(prog), /\.isupper\(\)/);
+});
+test('題庫可以用積木解出並評分', () => {
   const v = (V) => ({ op: 'var', V }), two = (op, A, B) => ({ op, A, B }), ask = { op: 'ask', A: L('') }, ans = { op: 'answer' };
   const set = (V, A) => ({ op: 'set', V, A }), inc = (V, n = 1) => ({ op: 'change', V, A: L(n) }), rep = (N, ...DO) => ({ op: 'repeat', N, DO }), when = (C, ...DO) => ({ op: 'if', C, DO });
   const item = (I) => ({ op: 'item', I, L: 'a' }), put = (I, A) => ({ op: 'lset', I, L: 'a', A }), say = (A) => ({ op: 'say', A }), call = (name, ...args) => ({ op: 'call', name, args }), arg = (N) => ({ op: 'arg', N });
-  const ok = (title, prog) => { const p = COURSE_PROBLEMS.find((x) => x.title === title); for (const r of grade(prog, p.cases)) assert.ok(r.ok, title + JSON.stringify(r).slice(0, 300)); };
+  const ok = (title, prog, kind = 'S') => { const p = COURSE_PROBLEMS.find((x) => x.title === title && x.id[0] === kind); for (const r of grade(prog, p.cases, p.line)) assert.ok(r.ok, title + JSON.stringify(r).slice(0, 300)); };
   const j1 = two('add', v('j'), L(1));
   ok('輸出招呼語', main(say(L('Hello'))));
   ok('打招呼', main(ask, say(two('join', L('Hello '), ans))));
   ok('兩數相減', main(ask, set('a', ans), ask, say(two('sub', v('a'), ans))));
   ok('由小到大排序', main(ask, set('n', ans), rep(v('n'), ask, { op: 'ladd', A: ans, L: 'a' }),
     rep(v('n'), set('j', L(1)), rep(two('sub', v('n'), L(1)), when(two('gt', item(v('j')), item(j1)), set('t', item(v('j'))), put(v('j'), item(j1)), put(j1, v('t'))), inc('j'))),
-    set('s', item(L(1))), set('j', L(2)), rep(two('sub', v('n'), L(1)), set('s', two('join', v('s'), two('join', L(' '), item(v('j'))))), inc('j')), say(v('s'))));
+    set('s', item(L(1))), set('j', L(2)), rep(two('sub', v('n'), L(1)), set('s', two('join', v('s'), two('join', L(' '), item(v('j'))))), inc('j')), say(v('s'))), 'X');
   // 刻意用最慢的寫法（每個數都從 1 試到自己），也要能在限制內跑完
   ok('質數個數', main(ask, set('n', ans), set('i', L(1)), set('c', L(0)), rep(v('n'), set('j', L(1)), set('k', L(0)), rep(v('i'), when(two('eq', two('mod', v('i'), v('j')), L(0)), inc('k')), inc('j')), when(two('eq', v('k'), L(2)), inc('c')), inc('i')), say(v('c'))));
   const f = '搬 %s %s %s %s', less = two('sub', arg('n'), L(1));
-  ok('河內塔', { main: [ask, call(f, ans, L('A'), L('B'), L('C'))], procs: [{ name: f, params: ['n', 'x', 'y', 'z'], body: [when(two('gt', arg('n'), L(0)), call(f, less, arg('x'), arg('z'), arg('y')), say(two('join', arg('x'), two('join', L('->'), arg('z')))), call(f, less, arg('y'), arg('x'), arg('z')))] }] });
+  ok('河內塔', { main: [ask, call(f, ans, L('A'), L('B'), L('C'))], procs: [{ name: f, params: ['n', 'x', 'y', 'z'], body: [when(two('gt', arg('n'), L(0)), call(f, less, arg('x'), arg('z'), arg('y')), say(two('join', arg('x'), two('join', L('->'), arg('z')))), call(f, less, arg('y'), arg('x'), arg('z')))] }] }, 'X');
+  // 主系列裡最花步數、最深的題目，用直接的寫法也要跑得完
+  const loop = (V, N, ...DO) => [set(V, L(1)), rep(N, ...DO, inc(V))], fn = (name, params, ...body) => ({ name, params, body }), eq = (a, b) => two('eq', a, b), sub = (a, b) => two('sub', a, b), add = (a, b) => two('add', a, b);
+  ok('乘法表總和', main(ask, set('n', ans), set('s', L(0)), ...loop('i', v('n'), ...loop('j', v('n'), set('s', add(v('s'), two('mul', v('i'), v('j')))))), say(v('s'))));
+  ok('質數總和', main(ask, set('n', ans), set('s', L(0)), ...loop('i', v('n'), set('k', L(0)), ...loop('j', v('i'), when(eq(two('mod', v('i'), v('j')), L(0)), inc('k'))), when(eq(v('k'), L(2)), set('s', add(v('s'), v('i'))))), say(v('s'))));
+  const ifelse = (C, a, b) => ({ op: 'ifelse', C, DO: a, ELSE: b });
+  ok('遞迴求和', { main: [ask, set('r', L(0)), call('f %s', ans), say(v('r'))], procs: [fn('f %s', ['n'], when(two('gt', arg('n'), L(0)), call('f %s', sub(arg('n'), L(1))), set('r', add(v('r'), arg('n')))))] });
+  ok('費氏數列', { main: [ask, set('r', L(0)), call('f %s', ans), say(v('r'))], procs: [fn('f %s', ['n'], when(two('lt', arg('n'), L(3)), inc('r')), when(two('gt', arg('n'), L(2)), call('f %s', sub(arg('n'), L(1))), call('f %s', sub(arg('n'), L(2)))))] });
+  const at = (l, I) => ({ op: 'item', I, L: l }), putl = (l, I, A) => ({ op: 'lset', I, L: l, A });
+  ok('N 皇后解數', { main: [ask, set('n', ans), set('r', L(0)), rep(L(40), ...['c', 'p', 'q'].map((l) => ({ op: 'ladd', A: L(0), L: l }))), call('f %s', L(1)), say(v('r'))], procs: [
+    fn('f %s', ['r'], when(two('gt', arg('r'), v('n')), inc('r')), when(two('lt', arg('r'), add(v('n'), L(1))), call('g %s %s', arg('r'), L(1)))),
+    fn('g %s %s', ['r', 'j'], when(eq(add(at('c', arg('j')), add(at('p', add(arg('r'), arg('j'))), at('q', add(L(20), sub(arg('r'), arg('j')))))), L(0)),
+      putl('c', arg('j'), L(1)), putl('p', add(arg('r'), arg('j')), L(1)), putl('q', add(L(20), sub(arg('r'), arg('j'))), L(1)), call('f %s', add(arg('r'), L(1))),
+      putl('c', arg('j'), L(0)), putl('p', add(arg('r'), arg('j')), L(0)), putl('q', add(L(20), sub(arg('r'), arg('j'))), L(0))),
+    when(two('lt', arg('j'), v('n')), call('g %s %s', arg('r'), add(arg('j'), L(1)))))] });
+  const ch = (I) => ({ op: 'letter', I, A: v('s') }), size = { op: 'length', A: v('s') }, read = [ask, set('s', ans)];
+  ok('計算單字數', main(...read, set('c', L(1)), ...loop('i', size, when(eq(ch(v('i')), L(' ')), inc('c'))), say(v('c'))));
+  ok('轉大寫', main(ask, say({ op: 'case', M: 'upper', A: ans })));
+  ok('大小寫互換', main(...read, set('t', L('')), ...loop('i', size, ifelse({ op: 'isupper', A: ch(v('i')) }, [set('t', two('join', v('t'), { op: 'case', M: 'lower', A: ch(v('i')) }))], [set('t', two('join', v('t'), { op: 'case', M: 'upper', A: ch(v('i')) }))])), say(v('t'))));
+  const last = (n) => at('k', sub({ op: 'llen', L: 'k' }, L(n))), drop = { op: 'ldel', I: L('last'), L: 'k' };
+  const push = when(eq(eq(v('w'), L('')), L('false')), ifelse({ op: 'contains', A: L('+-*'), B: v('w') }, [set('b', last(0)), set('a', last(1)), drop, drop,
+    ...[['+', 'add'], ['-', 'sub'], ['*', 'mul']].map(([c, o]) => when(eq(v('w'), L(c)), { op: 'ladd', L: 'k', A: two(o, v('a'), v('b')) }))], [{ op: 'ladd', L: 'k', A: v('w') }]), set('w', L('')));
+  ok('後序式計算（堆疊）', main(...read, { op: 'ldel', I: L('all'), L: 'k' }, set('w', L('')), ...loop('i', size, ifelse(eq(ch(v('i')), L(' ')), [push], [set('w', two('join', v('w'), ch(v('i'))))])), push, say(last(0))));
 });

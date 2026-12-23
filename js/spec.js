@@ -9,6 +9,7 @@ export const MENUS = {
   bool: [['真', 'true'], ['假', 'false']],
   compare: [['=', 'eq'], ['≠', 'ne'], ['<', 'lt'], ['≤', 'le'], ['>', 'gt'], ['≥', 'ge']],
   logic: [['且', 'and'], ['或', 'or']],
+  case: [['大寫', 'upper'], ['小寫', 'lower']],
   arith: [['+', 'add'], ['-', 'sub'], ['*', 'mul'], ['/', 'div'], ['^', 'pow']],
 };
 const pick = (menu) => ({ slot: 'OP', type: 'pick', menu });
@@ -61,6 +62,9 @@ export const SPEC = {
   letter: s('operators', 'operator_letter_of', 'OPERATORS_LETTEROF', [whole('I', 'LETTER', 1), t('A', 'STRING', 'abc')], 'value'),
   length: s('operators', 'contest_length', '取得 %1 的長度', [t('A', 'STRING', 'abc')], 'value'),
   contains: s('operators', 'operator_contains', 'OPERATORS_CONTAINS', [t('A', 'STRING1', 'hello'), t('B', 'STRING2', 'el')], 'bool'),
+  // 只有大小寫的題目才放進工具箱（Scratch 的「=」不分大小寫，沒有這兩塊就分不出來）
+  case: s('operators', 'contest_case', '把 %1 變成 %2', [t('A', 'STRING', 'abc'), { name: 'M', slot: 'OP', type: 'menu', def: 'upper', options: { upper: '大寫', lower: '小寫' } }], 'value'),
+  isupper: s('operators', 'contest_isupper', '%1 是大寫字母？', [t('A', 'STRING', 'A')], 'bool'),
   mod: s('operators', 'operator_mod', 'OPERATORS_MOD', [n('A', 'NUM1', 64), n('B', 'NUM2', 10)], 'value'),
   round: s('operators', 'operator_round', 'OPERATORS_ROUND', [n('A', 'NUM', 3.1)], 'value'),
   math: s('operators', 'operator_mathop', 'OPERATORS_MATHOP', [menu('M', 'OPERATOR', 'abs', { abs: 'OPERATORS_MATHOP_ABS', floor: 'OPERATORS_MATHOP_FLOOR', ceiling: 'OPERATORS_MATHOP_CEILING', sqrt: 'OPERATORS_MATHOP_SQRT', sin: 'OPERATORS_MATHOP_SIN', cos: 'OPERATORS_MATHOP_COS', tan: 'OPERATORS_MATHOP_TAN', asin: 'OPERATORS_MATHOP_ASIN', acos: 'OPERATORS_MATHOP_ACOS', atan: 'OPERATORS_MATHOP_ATAN', ln: 'OPERATORS_MATHOP_LN', log: 'OPERATORS_MATHOP_LOG', 'e ^': 'OPERATORS_MATHOP_EEXP', '10 ^': 'OPERATORS_MATHOP_10EXP' }), n('A', 'NUM', 9)], 'value'),

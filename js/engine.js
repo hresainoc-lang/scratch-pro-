@@ -38,7 +38,8 @@ function listIndex(v, length, all = false) {
   const i = Math.floor(num(v));
   return i >= 1 && i <= length ? i : 0;
 }
-export const tokens = (text) => text.split(/\s+/).filter(Boolean);
+// 一次「詢問」讀走的內容：平常是一個（用空白或換行隔開），byLine 的題目是一整行
+export const tokens = (text, byLine = false) => (byLine ? text.split('\n').map((l) => l.trim()) : text.split(/\s+/)).filter(Boolean);
 
 export class Machine {
   // interactive：輸入讀完時暫停等使用者輸入；否則給空白
@@ -100,6 +101,8 @@ export class Machine {
       case 'letter': return [...S('A')][Math.floor(N('I')) - 1] ?? '';
       case 'length': return [...S('A')].length;
       case 'contains': return S('A').toLowerCase().includes(S('B').toLowerCase());
+      case 'case': return e.M === 'lower' ? S('A').toLowerCase() : S('A').toUpperCase();
+      case 'isupper': { const s = S('A'); return s === s.toUpperCase() && s !== s.toLowerCase(); }
       case 'round': return Math.round(N('A'));
       case 'math': return MATH[e.M](N('A'));
       case 'item': { const l = this.list(e.L); return l[listIndex(this.ev(e.I), l.length) - 1] ?? ''; }
@@ -195,17 +198,17 @@ export class Machine {
   }
 }
 
-export function runAll(program, inputText) {
-  const m = new Machine(program, tokens(inputText));
+export function runAll(program, inputText, byLine = false) {
+  const m = new Machine(program, tokens(inputText, byLine));
   let error = '';
   try { for (const _ of m.run()); } catch (e) { if (e instanceof RunError) error = e.message; else throw e; }
   return { output: m.output.join('\n'), error, missing: m.missing, unread: m.input.length - m.pos };
 }
 // 忽略每行結尾空白與最後的空行
 export const normalize = (s) => s.replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n+$/, '');
-export function grade(program, cases) {
+export function grade(program, cases, byLine = false) {
   return cases.map((c) => {
-    const r = runAll(program, c.in);
+    const r = runAll(program, c.in, byLine);
     return { ...c, ...r, ok: !r.error && normalize(r.output) === normalize(c.out) };
   });
 }

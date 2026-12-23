@@ -22,6 +22,8 @@ B.common.defineBlocksWithJsonArray([
   define('contest_compare', '%1 %2 %3', [val('OPERAND1'), drop('compare'), val('OPERAND2')], ['colours_operators', 'output_boolean']),
   define('contest_logic', '%1 %2 %3', [val('OPERAND1', 'Boolean'), drop('logic'), val('OPERAND2', 'Boolean')], ['colours_operators', 'output_boolean']),
   define('contest_arithmetic', '%1 %2 %3', [val('NUM1'), drop('arith'), val('NUM2')], ['colours_operators', 'output_number']),
+  define('contest_case', '把 %1 變成 %2', [val('STRING'), drop('case')], ['colours_operators', 'output_string']),
+  define('contest_isupper', '%1 是大寫字母？', [val('STRING')], ['colours_operators', 'output_boolean']),
   define('contest_length', '取得 %1 的長度', [val('STRING')], ['colours_operators', 'output_number']),
 ]);
 
@@ -43,13 +45,13 @@ function shadow(a, value) {
   return number ? `<shadow type="${a.shadow}"><field name="NUM">${xml(value)}</field></shadow>` : `<shadow type="text"><field name="TEXT">${xml(value)}</field></shadow>`;
 }
 
-function toolbox() {
+function toolbox(extra) {
   const block = (op) => `<block type="${SPEC[op].type}">${SPEC[op].args.some((a) => a.type === 'pick') ? `<field name="OP">${op}</field>` : ''}${SPEC[op].args.filter((a) => a.shadow).map((a) => `<value name="${a.slot}">${shadow(a, def(a))}</value>`).join('')}</block>`;
   const items = {
     special: ['ask', 'answer', 'say'],
     looks: ['debug'],
     control: ['if', 'ifelse', 'repeat', 'while', 'until', 'break'],
-    operators: ['bool', 'eq', 'and', 'not', 'add', 'random', 'mod', 'round', 'math', 'join', 'letter', 'length', 'contains'],
+    operators: ['bool', 'eq', 'and', 'not', 'add', 'random', 'mod', 'round', 'math', 'join', 'letter', 'length', 'contains', ...extra],
   };
   return `<xml>${Object.entries(CATS).map(([id, msg]) => {
     const [c, , c3] = COLOURS[THEME_OF[id]] ?? ['#EF4444', '', '#DC2626'];
@@ -63,7 +65,7 @@ const common = () => ({
   theme, media: MEDIA, comments: true, collapse: false, sounds: false, trashcan: false, modalInputs: false,
   grid: { spacing: 40, length: 2, colour: '#ddd' }, move: { wheel: true, drag: true, scrollbars: true },
 });
-export function injectEditor(el) {
+export function injectEditor(el, extra = []) {
   // 官方把變數和清單放在同一類，這裡分成兩類；沒有舞台，所以不放顯示和隱藏
   const dataBlocks = (lists) => {
     const all = B.ScratchVariables.getVariablesCategory(ws), cut = all.findIndex((x) => x.getAttribute('callbackKey') === 'CREATE_LIST');
@@ -74,7 +76,7 @@ export function injectEditor(el) {
   ws.registerToolboxCategoryCallback('LIST', () => dataBlocks(true));
   ws.registerToolboxCategoryCallback('PROCEDURE', B.ScratchProcedures.getProceduresCategory);
   ws.getFlyout().setRecyclingEnabled(false); // 「重複 當」和「重複 直到」型別相同，回收再用會混在一起
-  ws.updateToolbox(toolbox()); // 分類的內容要先登記，才能放進完整的工具箱
+  ws.updateToolbox(toolbox(extra)); // 分類的內容要先登記，才能放進完整的工具箱
   // 變數和清單旁的勾選框預設勾選；試跑時只顯示勾選的
   const flyout = ws.getFlyout(), off = new Set();
   const isData = (b) => b.type === 'data_variable' || b.type === 'data_listcontents';

@@ -2,6 +2,11 @@
 const KEY = 'practice.v1';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 let data = { who: '', done: {}, tries: {}, drafts: {}, sets: [], ...read() };
+// 第 2 版：原本的 S1～S4 改名為加練系列 X1～X4，已經做過的進度和積木跟著搬過去
+if (!(data.version >= 2)) {
+  const move = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/^S(?=[1-4]-\d+-\d+$)/, 'X'), v]));
+  data = { ...data, version: 2, done: move(data.done), tries: move(data.tries), drafts: move(data.drafts) };
+}
 export let saveFailed = false;
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); saveFailed = false; } catch { saveFailed = true; } };
 export const store = {
@@ -19,7 +24,7 @@ export const store = {
   },
   draft: (id) => data.drafts[id], saveDraft(id, s) { data.drafts[id] = s; write(); },
   // 換人使用：清掉個人資料，保留老師的題組
-  reset() { data = { who: '', done: {}, tries: {}, drafts: {}, sets: data.sets }; write(); },
+  reset() { data = { version: 2, who: '', done: {}, tries: {}, drafts: {}, sets: data.sets }; write(); },
 };
 
 // ---- 題組檔與分享連結 ----

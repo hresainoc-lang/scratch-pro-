@@ -2,7 +2,7 @@
 import { SPEC, isInput, isBody } from './spec.js';
 
 const NUM_OPS = new Set(['add', 'sub', 'mul', 'div', 'pow', 'mod', 'random', 'round', 'math', 'length', 'llen', 'lindex', 'timer', 'current', 'days2000']);
-const BOOL_OPS = new Set(['lt', 'eq', 'gt', 'ne', 'le', 'ge', 'bool', 'and', 'or', 'not', 'contains', 'lhas', 'false', 'argb']);
+const BOOL_OPS = new Set(['lt', 'eq', 'gt', 'ne', 'le', 'ge', 'bool', 'and', 'or', 'not', 'contains', 'isupper', 'lhas', 'false', 'argb']);
 const KEYWORDS = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input int str len range round abs math random answer'.split(' '));
 const isNumText = (v) => String(v).trim() !== '' && !Number.isNaN(Number(v));
 
@@ -50,7 +50,7 @@ export function toPython(prog) {
     if (e.op === 'lit') return isNumText(e.v) ? 'num' : 'str';
     if (NUM_OPS.has(e.op)) return 'num';
     if (BOOL_OPS.has(e.op)) return 'bool';
-    if (e.op === 'join' || e.op === 'lvalue' || e.op === 'username') return 'str';
+    if (e.op === 'join' || e.op === 'case' || e.op === 'lvalue' || e.op === 'username') return 'str';
     const k = keyOf(e);
     return k && numeric.has(k) ? 'num' : 'any';
   };
@@ -122,6 +122,8 @@ export function toPython(prog) {
       case 'letter': return [`${wrap(asStr(e.A), 9)}[${idx(e.I)}]`, 9];
       case 'length': return [`len(${asStr(e.A)[0]})`, 9];
       case 'contains': return [`${wrap(asStr(e.B), 5)} in ${wrap(asStr(e.A), 5)}`, 4];
+      case 'case': return [`${wrap(asStr(e.A), 9)}.${e.M}()`, 9];
+      case 'isupper': return [`${wrap(asStr(e.A), 9)}.isupper()`, 9];
       case 'round': imports.add('math'); return [`math.floor(${wrap(asNum(e.A), 5)} + 0.5)`, 9];
       case 'math':
         if (e.M === 'floor' && e.A.op === 'div') return bin(e.A, '//', 6);
