@@ -118,7 +118,7 @@ export class Machine {
     try { yield* this.block(this.program.main); }
     catch (e) { if (e instanceof Jump) throw new RunError(OUTSIDE); if (!(e instanceof Stop)) throw e; }
   }
-  *block(list) { for (const s of list) { this.tick(); yield { type: 'step', id: s.id }; yield* this.exec(s); } }
+  *block(list) { for (const s of list) { this.tick(); if (this.interactive) yield { type: 'step', id: s.id }; yield* this.exec(s); } }
   // 跑一次迴圈內容；遇到「中斷循環」回傳 true
   *body(list) {
     try { yield* this.block(list); } catch (e) { if (!(e instanceof Jump)) throw e; return !e.next; }
@@ -162,9 +162,9 @@ export class Machine {
         return;
       }
       case 'while': case 'until':
-        while (!this.ev(s.C) === (s.op === 'until')) { this.tick(); yield { type: 'step', id: s.id }; if (yield* this.body(s.DO)) break; }
+        while (!this.ev(s.C) === (s.op === 'until')) { this.tick(); if (this.interactive) yield { type: 'step', id: s.id }; if (yield* this.body(s.DO)) break; }
         return;
-      case 'forever': for (;;) { this.tick(); yield { type: 'step', id: s.id }; if (yield* this.body(s.DO)) return; }
+      case 'forever': for (;;) { this.tick(); if (this.interactive) yield { type: 'step', id: s.id }; if (yield* this.body(s.DO)) return; }
       case 'stop': if (s.M !== 'other scripts in sprite') throw new Stop(s.M === 'all'); return;
       case 'ladd': case 'lins': {
         const l = this.list(s.L), v = this.ev(s.A);

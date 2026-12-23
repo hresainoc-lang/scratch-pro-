@@ -7,6 +7,10 @@ import { Machine, runAll, grade, compare, normalize } from '../js/engine.js';
 import { COURSE, COURSE_PROBLEMS, SERIES } from '../js/course.js';
 import { terms, pieces } from '../js/glossary.js';
 import { toPython } from '../js/python.js';
+import { createHash } from 'node:crypto';
+import { HEAD, toCsv, readScores, mergeScores, keyOf } from '../js/csv.js';
+import { unlock } from '../js/vault.js';
+import { BOX } from '../js/teacher-data.js';
 
 const L = (v) => ({ op: 'lit', v: String(v) });
 const main = (...s) => ({ main: s, procs: [] });
@@ -25,20 +29,20 @@ for (const p of BUILTIN) test(`參考解答：${p.title}`, () => {
   for (const r of grade(p.solution, p.cases)) assert.ok(r.ok, JSON.stringify(r));
 });
 test('Python 對照與積木結果相同', () => {
-  const jobs = BUILTIN.map((p) => ({ title: p.title, code: toPython(p.solution), cases: p.cases }));
+  const jobs = [...BUILTIN, ...COURSE_PROBLEMS].map((p) => ({ title: `${p.id} ${p.title}`, code: toPython(p.solution ?? ANSWERS[p.id]), line: p.line, cases: p.cases }));
   const runner = `
 import sys, json, io, builtins, contextlib
 bad = []
 for j in json.load(sys.stdin):
     for c in j['cases']:
-        it = iter(c['in'].split())
+        it = iter([l.strip() for l in c['in'].split('\\n') if l.strip()] if j.get('line') else c['in'].split())
         out = io.StringIO()
         g = {'__name__': 'x', 'input': lambda *a: next(it)}
         try:
             with contextlib.redirect_stdout(out): exec(j['code'], g)
             r = out.getvalue()
         except Exception as e: r = repr(e)
-        if r.strip() != c['out'].strip(): bad.append([j['title'], c, r, j['code']])
+        if [l.rstrip() for l in r.strip().splitlines()] != [l.rstrip() for l in c['out'].strip().splitlines()]: bad.append([j['title'], c, r, j['code']])
 print(json.dumps(bad, ensure_ascii=False))`;
   const r = spawnSync('python3', ['-c', runner], { input: JSON.stringify(jobs), encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -178,4 +182,36 @@ test('題庫可以用積木解出並評分', () => {
   const push = when(eq(eq(v('w'), L('')), L('false')), ifelse({ op: 'contains', A: L('+-*'), B: v('w') }, [set('b', last(0)), set('a', last(1)), drop, drop,
     ...[['+', 'add'], ['-', 'sub'], ['*', 'mul']].map(([c, o]) => when(eq(v('w'), L(c)), { op: 'ladd', L: 'k', A: two(o, v('a'), v('b')) }))], [{ op: 'ladd', L: 'k', A: v('w') }]), set('w', L('')));
   ok('後序式計算（堆疊）', main(...read, { op: 'ldel', I: L('all'), L: 'k' }, set('w', L('')), ...loop('i', size, ifelse(eq(ch(v('i')), L(' ')), [push], [set('w', two('join', v('w'), ch(v('i'))))])), push, say(last(0))));
+});
+
+// ---- 老師專區 ----
+const ANSWERS = JSON.parse(spawnSync('python3', ['_teacher/solutions.py'], { encoding: 'utf8', maxBuffer: 1e8 }).stdout);
+test('參考解答：每一題都有，而且通過全部測資', () => {
+  for (const p of COURSE_PROBLEMS) {
+    assert.ok(ANSWERS[p.id], p.id);
+    for (const r of grade(ANSWERS[p.id], p.cases, p.line)) assert.ok(r.ok, p.id + JSON.stringify(r));
+  }
+});
+test('加密的解答是最新的，學生端的檔案沒有解答', () => {
+  const text = JSON.stringify(ANSWERS);
+  assert.equal(createHash('sha256').update(text).digest('hex'), BOX.sum, '請執行 node _teacher/build_teacher.mjs');
+  assert.deepEqual(Object.keys(BOX).sort(), ['body', 'iv', 'key', 'lock', 'lockIv', 'pub', 'rounds', 'salt', 'sum']);
+  assert.ok(COURSE_PROBLEMS.every((p) => !p.solution));
+});
+test('密碼不對打不開', async () => assert.equal(await unlock(BOX, 'wrong-password'), null));
+test('成績檔：寫出再讀入、合併留最好的', () => {
+  const row = (who, a, tries) => [who, 'S1-1 循序', '=題目,"甲"', a, 5, tries, '2026/1/1'];
+  const text = toCsv([HEAD, row('10 小明', 2, 4), row('2 小華', 5, 1)]);
+  const rows = readScores(text);
+  assert.equal(rows[0].title, '=題目,"甲"');
+  const m = mergeScores([...rows, ...readScores(toCsv([HEAD, row('10 小明', 4, 3)]))]);
+  assert.deepEqual([...m.keys()], ['2 小華', '10 小明']);
+  const best = m.get('10 小明').get(keyOf(rows[0]));
+  assert.deepEqual([best.passed, best.tries], [4, 4]);
+  assert.throws(() => readScores('a,b\n1,2'));
+  assert.equal(readScores(HEAD.join(',') + '\n甲,單元,題,3,5,1,x\n').length, 1); // Excel 另存後沒有引號
+});
+test('成績用「單元＋題目」對得到唯一一題', () => {
+  const keys = [...COURSE_PROBLEMS, ...BUILTIN].map(keyOf);
+  assert.equal(new Set(keys).size, keys.length);
 });

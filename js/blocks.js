@@ -103,7 +103,7 @@ export function injectEditor(el, extra = []) {
   ws.refreshPalette = refresh;
   return ws;
 }
-export const injectViewer = (el) => B.inject(el, { ...common(), readOnly: true, zoom: { controls: true, startScale: 0.6 } });
+export const injectViewer = (el, startScale = 0.6) => B.inject(el, { ...common(), readOnly: true, zoom: { controls: true, startScale } });
 
 // ---- 對話框：文字與官方相同，外觀自己做 ----
 B.dialog.setAlert((text, done) => { dialog({ title: text, cancel: null }).then(() => done?.()); });

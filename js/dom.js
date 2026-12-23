@@ -32,6 +32,9 @@ export function download(name, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-export async function pickFile(accept) {
-  return new Promise((done) => { const i = h('input', { type: 'file', accept, onchange: async () => done(await i.files[0].text()) }); i.click(); });
+// 選檔案：回傳 [{ name, text }]。Excel 另存的 CSV 可能是 Big5 編碼
+export function pickFiles(accept, multiple = true) {
+  const read = async (f) => { const b = await f.arrayBuffer(); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('big5').decode(b); } };
+  return new Promise((done) => { const i = h('input', { type: 'file', accept, multiple, onchange: async () => done(await Promise.all([...i.files].map(async (f) => ({ name: f.name, text: await read(f) })))) }); i.click(); });
 }
+export const pickFile = async (accept) => (await pickFiles(accept, false))[0].text;

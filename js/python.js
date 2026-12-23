@@ -45,21 +45,21 @@ export function toPython(prog) {
     }
   };
   prog.main.forEach(visit); prog.procs.forEach((p) => p.body.forEach(visit));
-  const numeric = new Set();
+  const numeric = new Set(), words = new Set(prog.text); // text：解答註明放文字的變數和清單
   const type = (e) => {
     if (e.op === 'lit') return isNumText(e.v) ? 'num' : 'str';
     if (NUM_OPS.has(e.op)) return 'num';
     if (BOOL_OPS.has(e.op)) return 'bool';
     if (e.op === 'join' || e.op === 'case' || e.op === 'lvalue' || e.op === 'username') return 'str';
     const k = keyOf(e);
-    return k && numeric.has(k) ? 'num' : 'any';
+    return k && words.has(k) ? 'str' : k && numeric.has(k) ? 'num' : 'any';
   };
   for (let changed = true; changed;) {
     changed = false;
     // 數字變數的來源也會被當成數字：max 設為 清單第 i 項
     for (const [k, f] of facts) if (f.used) for (const a of f.assigned) { const s = keyOf(a); if (s && !fact(s).used) { fact(s).used = true; changed = true; } }
     for (const [k, f] of facts) {
-      if (numeric.has(k)) continue;
+      if (numeric.has(k) || words.has(k)) continue;
       const ts = f.assigned.map(type);
       if (!ts.includes('str') && !ts.includes('bool') && (f.used || (ts.length && ts.every((x) => x === 'num')))) { numeric.add(k); changed = true; }
     }
@@ -85,7 +85,8 @@ export function toPython(prog) {
   };
   const bin = (e, sym, p, f = asNum) => [`${wrap(f(e.A), p)} ${sym} ${wrap(f(e.B), p + 1)}`, p];
   const cmp = (e, sym) => {
-    if (e.op !== 'eq' && e.op !== 'ne') return bin(e, sym, 4);
+    const isWord = (x) => words.has(keyOf(x));
+    if (e.op !== 'eq' && e.op !== 'ne') return bin(e, sym, 4, isWord(e.A) && isWord(e.B) ? expr : asNum);
     const ta = type(e.A), tb = type(e.B);
     return bin(e, sym, 4, ta === 'num' || tb === 'num' ? (ta === 'str' || tb === 'str' ? asStr : asNum) : raw);
   };

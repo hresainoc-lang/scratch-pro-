@@ -2,6 +2,7 @@ import { h, $, dialog, toast, download, pickFile } from './dom.js';
 import { store, cleanSet, encodeSet, decodeSet, newId } from './store.js';
 import { UNITS, LEVELS, BUILTIN } from './problems.js';
 import { COURSE, COURSE_PROBLEMS, SERIES } from './course.js';
+import { HEAD, toCsv } from './csv.js';
 import { openWorkbench } from './workbench.js';
 
 const root = $('#app');
@@ -54,7 +55,7 @@ function home(target) {
     ...(view === MINE ? store.sets : []).map((s) => h('section', { class: 'stage' }, h('div', {}, h('h2', {}, s.name), h('p', {}, '老師的題組'), h('p', {}, total(s.problems)), h('a', { href: `#/edit/${s.id}` }, '編輯與分享')), path(s.problems))),
     h('footer', { class: 'foot' },
       h('div', { class: 'row' }, h('button', { onclick: rename }, store.who ? `${store.who}（改名字）` : '填寫班級座號姓名'), h('button', { onclick: report }, '下載成績'), h('button', { onclick: reset }, '換人使用')),
-      h('div', { class: 'row' }, h('a', { class: 'button', href: '#/edit/new' }, '老師出題'), h('button', { onclick: importSet }, '匯入題組檔')),
+      h('div', { class: 'row' }, h('button', { onclick: importSet }, '匯入題組檔'), h('a', { class: 'button', href: '#/teacher/bank' }, '老師專區')),
       h('p', { class: 'note' }, '進度只存在這台電腦的這個瀏覽器，不會上傳。共用電腦下課前請先下載成績，再按「換人使用」。'))));
   if (jump.value) $(`#${target}`)?.scrollIntoView();
 }
@@ -65,12 +66,11 @@ async function reset() {
 }
 async function report() {
   if (!store.who) { const v = await dialog({ title: '先填班級座號姓名', input: true, ok: '儲存' }); if (!v) return; store.who = v; home(); }
-  const cell = (v) => { let s = String(v); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const rows = [['姓名', '單元', '題目', '通過測資', '全部測資', '評分次數', '最佳成績時間']];
+  const rows = [HEAD];
   const all = [...COURSE_PROBLEMS, ...BUILTIN, ...store.sets.flatMap((s) => s.problems.map((p) => ({ ...p, unit: s.name })))];
   for (const p of all) { const d = store.done(p.id); if (d) rows.push([store.who, p.unit, p.title, d.passed, d.total, store.tries(p.id), new Date(d.at).toLocaleString('zh-TW')]); }
   if (rows.length === 1) return toast('還沒有評分紀錄，先去做一題吧');
-  download(`${store.who}-積木練習成績.csv`, '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+  download(`${store.who}-積木練習成績.csv`, toCsv(rows), 'text/csv');
 }
 async function importSet() {
   try { await accept(cleanSet(JSON.parse(await pickFile('.json')))); } catch (e) { toast(e instanceof SyntaxError ? '這不是題組檔。' : e.message); }
@@ -118,7 +118,9 @@ function editor(id) {
   }
 }
 
+let turn = 0;
 async function route() {
+  const now = ++turn;
   leave?.(); leave = null;
   $('#toast').classList.remove('on');
   const [, page, arg] = location.hash.match(/^#\/(\w+)\/(.+)$/) ?? [];
@@ -131,6 +133,11 @@ async function route() {
   }
   $('#where').textContent = '';
   if (page === 'edit') return editor(arg);
+  if (page === 'teacher') { // 老師專區用到才載入
+    try { const { openTeacher } = await import('./teacher.js'); if (now === turn) leave = openTeacher(root, arg, { importSet }); }
+    catch (e) { console.error(e); if (now === turn) { toast('老師專區載入失敗，請檢查網路後重新整理'); home(); } }
+    return;
+  }
   if (page === 'g') { store.view = COURSE.find((g) => g.code === arg)?.stage ?? arg; return home(arg); }
   home();
   if (page === 'share') { $('#top').hidden = true; try { await accept(await decodeSet(arg)); } catch { toast('分享連結不完整，請老師再傳一次'); } }

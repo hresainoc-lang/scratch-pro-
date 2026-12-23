@@ -17,14 +17,14 @@
 - 評分：每題有多組測資；沒過會列出輸入、正確輸出和你的輸出
 - 解答：答對或評分 3 次後可以看，一次顯示一塊
 - Python：把積木轉成 Python 對照
-- 老師出題：在網頁上編題，用連結或 `.json` 檔分享給學生
+- 老師專區（首頁最下面，要密碼）：看全部測資和參考解答（積木與 Python）、把學生交來的成績檔合併成全班總表、出題並用連結或 `.json` 檔分享
 
 ## 限制
 
 - 沒有舞台和角色，所以沒有動作、音效、分身、廣播這類積木；「當綠旗被點擊」只能放一個。
 - 「輸出至訊息視窗」不算輸出。
-- 進度、姓名、積木都存在學生自己的瀏覽器，**不會自動傳給老師**；學生要用「下載成績」交 CSV。
-- 測資和解答都在網頁裡，懂技術的學生看得到，適合練習，不適合當正式考試。
+- 進度、姓名、積木都存在學生自己的瀏覽器，**不會自動傳給老師**；學生要用「下載成績」交 CSV，老師在老師專區一次選取全班的檔案。
+- 測資都在網頁裡，懂技術的學生還原得出來；題庫的解答有加密，但存放庫公開時 `_teacher/` 的原稿在 GitHub 上看得到。適合練習，不適合當正式考試。
 
 ## 檔案
 
@@ -39,13 +39,17 @@ js/blocks.js     工具箱、積木與程式互轉、操作指引
 js/migrate.js    把舊版存檔轉成官方積木
 js/workbench.js  作答頁
 js/app.js        首頁、老師出題、分享
+js/teacher.js    老師專區（用到才載入）
+js/teacher-data.js  加密的參考解答（產生的檔案）
+js/vault.js      用老師密碼解開參考解答
+js/csv.js        成績檔的寫出、讀入與合併
 js/store.js      瀏覽器存檔、題組格式
 vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目錄 LICENSE 與 TRADEMARK）
 ```
 
 ### 題庫與加練系列
 
-`question-bank/` 是題庫 S0～S4 的題目文字檔（28 組、280 題），`question-bank/加練系列/` 是加練系列（27 組、270 題）；`_teacher/` 放參考解答與測資，之後給教師介面使用。GitHub Pages 不會發布底線開頭的資料夾，
+`question-bank/` 是題庫 S0～S4 的題目文字檔（28 組、280 題），`question-bank/加練系列/` 是加練系列（27 組、270 題）；`_teacher/` 放參考解答與測資。GitHub Pages 不會發布底線開頭的資料夾，
 所以**不要改掉底線，也不要在根目錄放 `.nojekyll`**。
 
 - 題庫 S0～S4：題目直接改文字檔；測資規格和解答在 `main_cases.py`（S0 在 `cases.py`、`demos.py`）。
@@ -54,12 +58,24 @@ vendor/scratch-blocks/  @scratch/scratch-blocks 16.1.0（Apache-2.0，見該目�
 改完執行：
 
 ```bash
-python3 _teacher/build.py && python3 _teacher/build_cases.py && python3 _teacher/build_site.py && python3 _teacher/wrong.py
+python3 _teacher/build.py && python3 _teacher/build_cases.py && python3 _teacher/build_site.py && python3 _teacher/wrong.py && node _teacher/build_teacher.mjs
 ```
 
 測資會自動補齊極值（正、負、0、上下限、只有一筆、全部相同…）。`wrong.py`（題庫的在 `wrong_main.py`）用故意寫錯的程式檢查測資夠不夠嚴格。
 
 最後一步會產生網站讀取的 `js/bank.js`。裡面有打包過的測資（瀏覽器評分需要），畫面上不顯示，但懂技術的人仍可還原。
+
+### 老師專區與密碼
+
+參考解答用精簡的 Python 寫在 `_teacher/solutions_s.txt`（題庫）和 `solutions_x.txt`（加練系列）。`build_teacher.mjs` 會轉成積木、跑過全部測資，再加密成 `js/teacher-data.js`。重新產生不需要密碼。
+
+換密碼（至少 10 個字，不要把密碼寫進存放庫）：
+
+```bash
+TEACHER_PASSWORD='新密碼' node _teacher/build_teacher.mjs
+```
+
+換完更新版本號再發布。
 
 藍字詞彙在 `js/glossary.js` 的 `TERMS`，一行一個詞：標題、要標藍的詞、圖、說明。同一段文字裡每個詞只標第一次。
 

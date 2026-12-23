@@ -39,6 +39,19 @@ nav { display:flex; gap:1.2rem; align-items:center; background:var(--ink); color
 .path span { padding:0 .15rem; overflow-wrap:anywhere; background:var(--paper); } .path small { font-weight:500; min-height:1.3em; color:var(--soft); }
 .foot { display:grid; gap:.8rem; border-top:2px solid var(--line); padding-top:1.4rem; margin-top:.6rem; }
 
+/* 老師專區 */
+.login { max-width:26rem; margin:0 auto; padding:3rem 1.25rem; display:grid; gap:1rem; } .login form { display:grid; gap:1rem; } input[type=password] { font:inherit; color:inherit; width:100%; min-height:44px; padding:.45em .6em; border:2px solid var(--line); border-radius:6px; background:#fff; }
+.teacher { max-width:1240px; margin:0 auto; padding:1.2rem 1.25rem 3rem; display:grid; gap:1.2rem; } .teacher h3 { margin:.6rem 0 0; font-size:1.05rem; }
+.thead { display:flex; flex-wrap:wrap; gap:.8rem 1.6rem; align-items:center; } .thead > :last-child { margin-left:auto; }
+.tbody { display:grid; gap:1rem; min-width:0; } .tbody > * { min-width:0; } .tbody > section { background:var(--paper); border-radius:12px; padding:1.1rem 1.3rem; display:grid; gap:.7rem; }
+.split { grid-template-columns:17rem minmax(0,1fr); align-items:start; } .split aside { display:grid; gap:.8rem; } .split select { width:100%; } .split article { background:var(--paper); border-radius:12px; padding:1.2rem 1.4rem; display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; } .split article > h2 { font-size:1.5rem; }
+.plist { list-style:none; padding:0; display:grid; } .plist li { display:flex; } .plist a { flex:1; padding:.5rem .8rem; border-radius:6px; text-decoration:none; font-weight:600; color:var(--ink); overflow-wrap:anywhere; } .plist a:hover { background:#fff; } .plist a[aria-current] { background:var(--tape); }
+.show { display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; } .viewer { height:min(560px,70vh); position:relative; border:2px solid var(--line); line-height:normal; } .viewer.text { height:auto; border:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; }
+.scroll { overflow:auto; max-width:100%; } table { border-collapse:collapse; background:#fff; } th, td { border:1px solid var(--line); padding:.4rem .7rem; text-align:left; vertical-align:top; }
+.cases { width:100%; } .cases td { width:50%; } .cases th small { display:block; font-weight:500; white-space:nowrap; } .cases .open { background:#fff8de; }
+.scores { white-space:nowrap; } .scores td { text-align:center; } .scores thead th { vertical-align:bottom; white-space:normal; min-width:5.5rem; } .scores tr > :first-child { position:sticky; left:0; background:#eef4f8; z-index:1; } .scores .full { background:#d6efe2; font-weight:700; } .scores .some { background:#fff3c4; } .scores .none { color:var(--soft); } .scores tfoot td { background:#eef4f8; font-weight:700; }
+.range { display:flex; align-items:center; gap:.6rem; font-weight:600; min-width:0; } .mysets { list-style:none; margin:0; padding:0; display:grid; gap:.5rem; } .mysets li { display:flex; flex-wrap:wrap; gap:.3rem 1rem; align-items:center; }
+
 /* 作答頁 */
 .bench { height:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,30rem); }
 .left { display:flex; flex-direction:column; min-width:0; min-height:0; background:#fff; } .blocks { flex:1; min-height:0; position:relative; }
@@ -84,6 +97,7 @@ fieldset { min-width:0; border:2px solid var(--line); border-radius:6px; backgro
   .switch { display:flex; background:var(--ink); padding:.4rem; gap:.4rem; padding-bottom:max(.4rem,env(safe-area-inset-bottom)); } .switch button { flex:1; justify-content:center; }
   .bench[data-show=blocks] .switch :first-child, .bench[data-show=panel] .switch :last-child { background:var(--tape); }
   .tools .palette { display:inline-flex; }
+  .split { grid-template-columns:minmax(0,1fr); } .plist { grid-template-columns:repeat(2,minmax(0,1fr)); } .split article { padding:1rem; }
   .stage { grid-template-columns:1fr; padding:1rem .8rem; } .path { grid-template-columns:repeat(5,minmax(0,1fr)); row-gap:.6rem; } .path li:nth-child(5n) svg { display:none; } .lead h1 { font-size:2rem; } .home { padding:1.5rem .8rem 3rem; }
 }
 @media (max-width:560px) { .case, .io.three { grid-template-columns:1fr; } .tools button { padding:.2em .6em; } }
