@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { Machine, RunError, tokens, grade } from './engine.js';
 import { toPython } from './python.js';
 import { OPEN } from './course.js';
-import { blueWords, lessonLinks } from './glossary.js';
+import { blueWords } from './glossary.js';
 import * as BK from './blocks.js';
 import { fromOldState } from './migrate.js';
 const { B } = BK;
@@ -95,7 +95,6 @@ export function openWorkbench(root, p, next) {
       h('h2', {}, '範例'), p.cases.slice(0, OPEN).map(io),
       h('p', { class: 'note' }, p.line ? '每一次「詢問並等待」會讀走一整行，空白也算在裡面。每一次「說出」會輸出一行。' : '每一次「詢問並等待」會讀走一個輸入（用空白或換行隔開的就算一個），每一次「說出」會輸出一行。'),
       p.tip && h('details', { open: true }, h('summary', {}, '自學技巧'), h('p', {}, blueWords(p.tip))),
-      p.pics?.length && [h('h2', {}, '還是看不懂？看圖解課'), h('div', { class: 'row' }, lessonLinks(p.pics))],
       p.related.length && [h('h2', {}, p.tip ? '學會了就挑戰這些練習題' : '先複習這些示範題的自學技巧'), h('ul', { class: 'related' }, p.related.map((r) => h('li', {}, h('a', { href: `#/p/${r.id}` }, r.title))))],
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => open('run') }, '試跑我的積木'))].flat(9).filter(Boolean));
     panel.replaceChildren(h('h1', {}, p.title), h('p', { class: 'desc' }, p.desc),
